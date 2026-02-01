@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Textarea } from "@/components/ui/textarea";
 import {
   BookOpen,
   Download,
@@ -24,6 +25,11 @@ import {
   Brain,
   Target,
   ArrowRight,
+  MessageSquare,
+  Send,
+  GitBranch,
+  Image,
+  HelpCircle,
 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 
@@ -46,15 +52,31 @@ interface AnalysisResult {
   agentic_plan: AgenticStep[];
 }
 
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+  diagram?: string;
+  diagramType?: string;
+}
+
 export default function Home() {
   const [videoId, setVideoId] = useState("");
+  const [currentVideoId, setCurrentVideoId] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [expandedSteps, setExpandedSteps] = useState<Set<number>>(new Set());
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [activeTab, setActiveTab] = useState<"test" | "setup">("test");
-  const [activeResultTab, setActiveResultTab] = useState<"summary" | "notes" | "plan">("summary");
+  const [activeResultTab, setActiveResultTab] = useState<"summary" | "notes" | "plan" | "chat">("summary");
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [isDownloading, setIsDownloading] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   const backendUrl = window.location.origin;
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
 
   const analyzeMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -71,6 +93,36 @@ export default function Home() {
     },
     onSuccess: (data) => {
       setResult(data);
+      setCurrentVideoId(extractVideoId(videoId));
+      setChatMessages([]);
+    },
+  });
+
+  const chatMutation = useMutation({
+    mutationFn: async ({ message, requestType }: { message: string; requestType: string }) => {
+      const context = result ? `Summary: ${result.summary}` : "";
+      const response = await fetch(`${backendUrl}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          message, 
+          context,
+          request_type: requestType 
+        }),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail?.error || error.detail?.details || "Chat failed");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setChatMessages(prev => [...prev, {
+        role: "assistant",
+        content: data.response,
+        diagram: data.diagram,
+        diagramType: data.diagram_type,
+      }]);
     },
   });
 
@@ -91,6 +143,46 @@ export default function Home() {
     if (id) {
       analyzeMutation.mutate(id);
     }
+  };
+
+  const handleDownloadPDF = async () => {
+    if (!result || !currentVideoId) return;
+    
+    setIsDownloading(true);
+    try {
+      const response = await fetch(`${backendUrl}/api/generate-pdf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          video_id: currentVideoId,
+          data: result,
+        }),
+      });
+      
+      if (!response.ok) throw new Error("PDF generation failed");
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `study-notes-${currentVideoId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("PDF download failed:", error);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const handleSendChat = (requestType: string = "question") => {
+    if (!chatInput.trim()) return;
+    
+    setChatMessages(prev => [...prev, { role: "user", content: chatInput }]);
+    chatMutation.mutate({ message: chatInput, requestType });
+    setChatInput("");
   };
 
   const toggleStep = (stepNum: number) => {
@@ -153,7 +245,7 @@ export default function Home() {
                 data-testid="tab-test"
               >
                 <Play className="w-4 h-4" />
-                Test API
+                Analyze Video
               </button>
               <button
                 onClick={() => setActiveTab("setup")}
@@ -232,7 +324,6 @@ export default function Home() {
                         </div>
                         <div className="mt-5 relative h-1.5 bg-white/[0.05] rounded-full overflow-hidden">
                           <div className="absolute inset-y-0 left-0 bg-gradient-to-r from-cyan-500 to-purple-500 rounded-full animate-pulse" style={{width: '65%'}} />
-                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-[shimmer_2s_infinite]" style={{transform: 'translateX(-100%)', animation: 'shimmer 2s infinite'}} />
                         </div>
                       </div>
                     )}
@@ -255,49 +346,74 @@ export default function Home() {
 
                 {!result && !analyzeMutation.isPending && !analyzeMutation.isError && (
                   <div className="grid grid-cols-3 gap-6">
-                    {[
-                      { icon: FileText, title: "Smart Summaries", desc: "Concise overview of key concepts", color: "cyan" },
-                      { icon: BookOpen, title: "Study Notes", desc: "Organized sections with bullet points", color: "purple" },
-                      { icon: Target, title: "Learning Plan", desc: "Step-by-step progression with diagrams", color: "emerald" },
-                    ].map((feature, idx) => (
-                      <Card key={idx} className="p-6 bg-white/[0.02] border-white/[0.06] rounded-xl hover:bg-white/[0.04] hover:border-white/[0.1] transition-all duration-300 group">
-                        <div className={`w-12 h-12 rounded-xl bg-${feature.color}-500/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                          <feature.icon className={`w-6 h-6 text-${feature.color}-400`} />
-                        </div>
-                        <h3 className="text-white font-medium mb-1">{feature.title}</h3>
-                        <p className="text-slate-500 text-sm">{feature.desc}</p>
-                      </Card>
-                    ))}
+                    <Card className="p-6 bg-white/[0.02] border-white/[0.06] rounded-xl hover:bg-white/[0.04] hover:border-white/[0.1] transition-all duration-300 group">
+                      <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                        <FileText className="w-6 h-6 text-cyan-400" />
+                      </div>
+                      <h3 className="text-white font-medium mb-1">Smart Summaries</h3>
+                      <p className="text-slate-500 text-sm">Concise overview of key concepts</p>
+                    </Card>
+                    <Card className="p-6 bg-white/[0.02] border-white/[0.06] rounded-xl hover:bg-white/[0.04] hover:border-white/[0.1] transition-all duration-300 group">
+                      <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                        <BookOpen className="w-6 h-6 text-purple-400" />
+                      </div>
+                      <h3 className="text-white font-medium mb-1">Study Notes</h3>
+                      <p className="text-slate-500 text-sm">Organized sections with bullet points</p>
+                    </Card>
+                    <Card className="p-6 bg-white/[0.02] border-white/[0.06] rounded-xl hover:bg-white/[0.04] hover:border-white/[0.1] transition-all duration-300 group">
+                      <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                        <MessageSquare className="w-6 h-6 text-emerald-400" />
+                      </div>
+                      <h3 className="text-white font-medium mb-1">Ask AI</h3>
+                      <p className="text-slate-500 text-sm">Get diagrams, flowcharts & explanations</p>
+                    </Card>
                   </div>
                 )}
 
                 {result && (
                   <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between flex-wrap gap-4">
                       <div className="inline-flex p-1 bg-white/[0.03] rounded-xl border border-white/[0.06]">
                         {[
-                          { id: "summary" as const, icon: FileText, label: "Summary", color: "cyan" },
-                          { id: "notes" as const, icon: BookOpen, label: "Notes", color: "purple" },
-                          { id: "plan" as const, icon: Lightbulb, label: "Learning Plan", color: "emerald" },
+                          { id: "summary" as const, icon: FileText, label: "Summary" },
+                          { id: "notes" as const, icon: BookOpen, label: "Notes" },
+                          { id: "plan" as const, icon: Lightbulb, label: "Learning Plan" },
+                          { id: "chat" as const, icon: MessageSquare, label: "Ask AI" },
                         ].map((tab) => (
                           <button
                             key={tab.id}
                             onClick={() => setActiveResultTab(tab.id)}
                             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 flex items-center gap-2 ${
                               activeResultTab === tab.id
-                                ? `bg-${tab.color}-500/15 text-${tab.color}-400`
+                                ? "bg-cyan-500/15 text-cyan-400"
                                 : "text-slate-500 hover:text-slate-300"
                             }`}
+                            data-testid={`tab-result-${tab.id}`}
                           >
                             <tab.icon className="w-4 h-4" />
                             {tab.label}
                           </button>
                         ))}
                       </div>
-                      <Badge className="bg-emerald-500/10 border-emerald-500/20 text-emerald-400">
-                        <Check className="w-3.5 h-3.5 mr-1.5" />
-                        Analysis Complete
-                      </Badge>
+                      <div className="flex items-center gap-3">
+                        <Badge className="bg-emerald-500/10 border-emerald-500/20 text-emerald-400">
+                          <Check className="w-3.5 h-3.5 mr-1.5" />
+                          Analysis Complete
+                        </Badge>
+                        <Button
+                          onClick={handleDownloadPDF}
+                          disabled={isDownloading}
+                          className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-400 hover:to-purple-500 text-white shadow-lg shadow-purple-500/25"
+                          data-testid="button-download-pdf"
+                        >
+                          {isDownloading ? (
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          ) : (
+                            <Download className="w-4 h-4 mr-2" />
+                          )}
+                          Download PDF
+                        </Button>
+                      </div>
                     </div>
 
                     {activeResultTab === "summary" && (
@@ -406,6 +522,120 @@ export default function Home() {
                               )}
                             </div>
                           ))}
+                        </div>
+                      </Card>
+                    )}
+
+                    {activeResultTab === "chat" && (
+                      <Card className="bg-[#12121a]/90 border-white/[0.06] rounded-2xl overflow-hidden">
+                        <div className="p-6 border-b border-white/[0.06]">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400/20 to-cyan-500/20 flex items-center justify-center">
+                              <MessageSquare className="w-5 h-5 text-emerald-400" />
+                            </div>
+                            <div>
+                              <h3 className="text-lg font-semibold text-white">Ask AI About This Video</h3>
+                              <p className="text-slate-500 text-sm">Get explanations, flowcharts, diagrams, and more</p>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <ScrollArea className="h-[400px] p-6">
+                          <div className="space-y-4">
+                            {chatMessages.length === 0 && (
+                              <div className="text-center py-12">
+                                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 flex items-center justify-center mx-auto mb-4">
+                                  <HelpCircle className="w-8 h-8 text-emerald-400/60" />
+                                </div>
+                                <p className="text-slate-400 mb-6">Ask any question about the video content</p>
+                                <div className="flex flex-wrap justify-center gap-2">
+                                  {[
+                                    "Create a flowchart of the main concepts",
+                                    "Explain the key points in simple terms",
+                                    "Generate a mind map of this topic",
+                                  ].map((suggestion, idx) => (
+                                    <button
+                                      key={idx}
+                                      onClick={() => setChatInput(suggestion)}
+                                      className="px-3 py-1.5 bg-white/[0.03] border border-white/[0.08] rounded-lg text-sm text-slate-400 hover:text-white hover:border-cyan-500/30 transition-all"
+                                    >
+                                      {suggestion}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            
+                            {chatMessages.map((msg, idx) => (
+                              <div key={idx} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                                <div className={`max-w-[80%] ${msg.role === "user" ? "bg-cyan-500/20 border-cyan-500/30" : "bg-white/[0.03] border-white/[0.08]"} border rounded-2xl p-4`}>
+                                  <p className="text-slate-200 text-sm whitespace-pre-wrap">{msg.content}</p>
+                                  {msg.diagram && (
+                                    <div className="mt-3 p-4 bg-[#0a0a0f] rounded-xl border border-white/[0.06]">
+                                      <div className="flex items-center gap-2 mb-2">
+                                        <GitBranch className="w-4 h-4 text-cyan-400" />
+                                        <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">
+                                          {msg.diagramType || "Diagram"}
+                                        </p>
+                                      </div>
+                                      <pre className="text-xs text-cyan-300/80 font-mono overflow-x-auto whitespace-pre-wrap">
+                                        {msg.diagram}
+                                      </pre>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                            
+                            {chatMutation.isPending && (
+                              <div className="flex justify-start">
+                                <div className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-4">
+                                  <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+                                </div>
+                              </div>
+                            )}
+                            <div ref={chatEndRef} />
+                          </div>
+                        </ScrollArea>
+                        
+                        <div className="p-4 border-t border-white/[0.06]">
+                          <div className="flex gap-3">
+                            <div className="flex-1 relative">
+                              <Textarea
+                                placeholder="Ask about the video, request a flowchart, diagram..."
+                                value={chatInput}
+                                onChange={(e) => setChatInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" && !e.shiftKey) {
+                                    e.preventDefault();
+                                    handleSendChat("question");
+                                  }
+                                }}
+                                className="min-h-[50px] max-h-[120px] bg-white/[0.03] border-white/[0.08] text-white placeholder:text-slate-600 rounded-xl resize-none"
+                                data-testid="input-chat"
+                              />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <Button
+                                onClick={() => handleSendChat("question")}
+                                disabled={!chatInput.trim() || chatMutation.isPending}
+                                className="h-[50px] px-4 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500"
+                                data-testid="button-send-chat"
+                              >
+                                <Send className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                onClick={() => handleSendChat("diagram")}
+                                disabled={!chatInput.trim() || chatMutation.isPending}
+                                variant="outline"
+                                className="h-[50px] px-4 border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+                                title="Generate Diagram"
+                                data-testid="button-send-diagram"
+                              >
+                                <GitBranch className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
                         </div>
                       </Card>
                     )}
@@ -568,13 +798,14 @@ export default function Home() {
                   </div>
                   <div className="grid gap-3">
                     {[
-                      { method: "POST", path: "/api/analyze-video", desc: "Analyze YouTube video and generate study materials", color: "emerald" },
-                      { method: "GET", path: "/api/health", desc: "Check API health and configuration status", color: "cyan" },
-                      { method: "POST", path: "/api/generate-pdf", desc: "Export analysis results to downloadable PDF", color: "emerald" },
+                      { method: "POST", path: "/api/analyze-video", desc: "Analyze YouTube video and generate study materials" },
+                      { method: "GET", path: "/api/health", desc: "Check API health and configuration status" },
+                      { method: "POST", path: "/api/generate-pdf", desc: "Export analysis results to downloadable PDF" },
+                      { method: "POST", path: "/api/chat", desc: "Ask AI questions and generate diagrams" },
                     ].map((endpoint, idx) => (
                       <div key={idx} className="p-4 bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.06] rounded-xl transition-all duration-300 group">
                         <div className="flex items-center gap-3 mb-1.5">
-                          <Badge className={`bg-${endpoint.color}-500/10 border-${endpoint.color}-500/20 text-${endpoint.color}-400 font-mono text-xs px-2`}>
+                          <Badge className={`${endpoint.method === "GET" ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"} font-mono text-xs px-2`}>
                             {endpoint.method}
                           </Badge>
                           <code className="text-slate-200 font-mono text-sm group-hover:text-cyan-300 transition-colors">{endpoint.path}</code>

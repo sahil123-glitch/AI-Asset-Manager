@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.routes.analyze import router as analyze_router
 from backend.routes.pdf import router as pdf_router
+from backend.routes.chat import router as chat_router
 import os
 
 app = FastAPI(
@@ -24,6 +25,7 @@ app.add_middleware(
 
 app.include_router(analyze_router, prefix="/api", tags=["Analysis"])
 app.include_router(pdf_router, prefix="/api", tags=["PDF"])
+app.include_router(chat_router, prefix="/api", tags=["Chat"])
 
 
 @app.get("/")
@@ -35,7 +37,8 @@ async def root():
         "endpoints": {
             "analyze": "POST /api/analyze-video",
             "health": "GET /api/health",
-            "pdf": "POST /api/generate-pdf"
+            "pdf": "POST /api/generate-pdf",
+            "chat": "POST /api/chat"
         },
         "api_key_configured": bool(os.environ.get("GOOGLE_API_KEY"))
     }
