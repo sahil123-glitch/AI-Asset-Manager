@@ -2,9 +2,48 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { spawn } from "child_process";
 
 const app = express();
 const httpServer = createServer(app);
+
+function startPythonBackend() {
+  console.log("Starting Python FastAPI backend on port 5001...");
+  
+  const pythonProcess = spawn("python", [
+    "-m", "uvicorn", "backend.main:app",
+    "--host", "0.0.0.0",
+    "--port", "5001"
+  ], {
+    stdio: "pipe",
+    env: { ...process.env }
+  });
+
+  pythonProcess.stdout.on("data", (data) => {
+    console.log(`[python] ${data.toString().trim()}`);
+  });
+
+  pythonProcess.stderr.on("data", (data) => {
+    const msg = data.toString().trim();
+    if (!msg.includes("FutureWarning")) {
+      console.log(`[python] ${msg}`);
+    }
+  });
+
+  pythonProcess.on("error", (err) => {
+    console.error("Failed to start Python backend:", err.message);
+  });
+
+  pythonProcess.on("exit", (code) => {
+    if (code !== 0) {
+      console.error(`Python backend exited with code ${code}`);
+    }
+  });
+
+  return pythonProcess;
+}
+
+startPythonBackend();
 
 declare module "http" {
   interface IncomingMessage {
