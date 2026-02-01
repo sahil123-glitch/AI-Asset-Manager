@@ -27,7 +27,7 @@ The Node.js server spawns the Python backend as a child process on startup and u
 ### Backend Stack
 - **FastAPI** for the REST API with automatic OpenAPI documentation
 - **youtube-transcript-api** for extracting video transcripts
-- **Google Generative AI (Gemini 1.5 Flash)** for content analysis
+- **Google Generative AI (Gemini 2.5 Flash)** for content analysis
 - **ReportLab** for PDF generation
 
 ### Chrome Extension
