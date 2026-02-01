@@ -1,0 +1,227 @@
+Build a full-stack AI-powered project consisting of a Chrome Extension frontend and a Python backend using FastAPI.
+
+IMPORTANT BEHAVIOR REQUIREMENT:
+If at any point an AI API key is required (Gemini or OpenAI), DO NOT assume it exists.
+You MUST explicitly ask the user to provide the API key and clearly instruct them to add it as an environment variable (Replit Secrets).
+Do NOT hard-code any API keys.
+Do NOT proceed with AI calls until the user provides the key.
+
+==================================================
+PROJECT TITLE
+==================================================
+AI-Powered YouTube Study Assistant (Chrome Extension)
+
+==================================================
+PROJECT OVERVIEW
+==================================================
+The system is a Chrome extension that works directly on YouTube videos. When a user opens a YouTube video and interacts with the extension, it extracts the video ID and sends it to a Python backend. The backend fetches the video transcript, processes it using an AI model to generate a summary, structured study notes, and an agentic step-by-step learning plan with diagram and animation suggestions. The processed results are returned to the extension and displayed in a clean, visually rich UI, with an option to export the content as a downloadable PDF.
+
+==================================================
+DESIGN MASTER PROMPT (MUST BE FOLLOWED EXACTLY)
+==================================================
+
+# Design Master Prompt
+
+<frontend_aesthetics>
+
+You tend to converge toward generic, "on distribution" outputs. In frontend design, this creates what users call the "AI slop" aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.
+
+Focus on:
+
+Typography: Choose fonts that are beautiful, unique, and interesting. Avoid generic fonts like Arial and Inter; opt instead for distinctive choices that elevate the frontend's aesthetics.
+
+Color and Theme: Commit to a cohesive aesthetic. Use CSS variables for consistency. Dominant colors with sharp accents outperform timid, evenly-distributed palettes. Draw from IDE themes and cultural aesthetics for inspiration.
+
+Motion: Use animations for effects and micro-interactions. Prioritize CSS-only solutions for HTML. Use Motion library for React when available. Focus on high-impact moments: one well-orchestrated page load with staggered reveals (animation-delay) creates more delight than scattered micro-interactions.
+
+Backgrounds: Create atmosphere and depth rather than defaulting to solid colors. Layer CSS gradients, use geometric patterns, or add contextual effects that match the overall aesthetic.
+
+Avoid generic AI-generated aesthetics:
+
+- Overused font families (Inter, Roboto, Arial, system fonts)
+- Clichéd color schemes (particularly purple gradients on white backgrounds)
+- Predictable layouts and component patterns
+- Cookie-cutter design that lacks context-specific character
+
+Interpret creatively and make unexpected choices that feel genuinely designed for the context. Vary between light and dark themes, different fonts, different aesthetics. You still tend to converge on common choices (Space Grotesk, for example) across generations. Avoid this: it is critical that you think outside the box!
+
+</frontend_aesthetics>
+
+==================================================
+ARCHITECTURE OVERVIEW
+==================================================
+
+Chrome Extension (Frontend):
+- Runs on youtube.com
+- Uses a content script to extract the video_id from the YouTube URL
+- Provides a popup or side panel UI with actions:
+  - Generate Summary
+  - Generate Notes
+  - Visual Explain
+  - Download PDF
+- Sends a POST request containing the video_id to the backend
+- Renders summaries, notes, agentic steps, diagrams, and PDF
+
+Python Backend (FastAPI):
+- Receives video_id from the extension
+- Fetches transcript using youtube-transcript-api
+- Sends transcript to an AI model using a structured prompt
+- Generates:
+  - Summary
+  - Structured study notes
+  - Agentic step-by-step learning plan
+  - Diagram and animation suggestions
+- Returns structured JSON to the extension
+
+==================================================
+BACKEND REQUIREMENTS (PYTHON – FASTAPI)
+==================================================
+
+1. API Endpoint:
+POST /analyze-video
+
+Request Body:
+{
+  "video_id": "string"
+}
+
+2. Transcript Extraction:
+- Use youtube-transcript-api
+- Convert transcript into clean plain text
+- Handle errors when transcript is unavailable
+
+3. AI Processing (CORE LOGIC):
+The AI must perform ALL of the following in a structured manner:
+- Generate a concise 5–8 line summary
+- Generate structured, exam-friendly study notes with headings and bullet points
+- Generate an agentic learning plan that answers:
+  “How should this topic be taught step by step?”
+- Each agentic step must include:
+  - Step number
+  - Concept name
+  - Explanation
+  - Diagram suggestion
+  - Animation suggestion (optional)
+
+4. Agentic AI RULES:
+- Agentic behavior must be achieved through prompt engineering only
+- No AutoGPT, LangChain, LangGraph, or multi-agent frameworks
+- Agentic AI operates on structured understanding derived from the transcript (summary + notes)
+- Output must be valid JSON
+
+5. Backend Response Format:
+{
+  "summary": "string",
+  "notes": [
+    {
+      "heading": "string",
+      "points": ["string"]
+    }
+  ],
+  "agentic_plan": [
+    {
+      "step": 1,
+      "concept": "string",
+      "explanation": "string",
+      "diagram": "string",
+      "animation": "string"
+    }
+  ]
+}
+
+6. Backend Folder Structure:
+backend/
+├── main.py
+├── routes/
+│   └── analyze.py
+├── services/
+│   ├── transcript_service.py
+│   └── ai_service.py
+├── models/
+│   └── schemas.py
+├── requirements.txt
+
+==================================================
+CHROME EXTENSION REQUIREMENTS
+==================================================
+
+1. manifest.json (Manifest V3):
+- Permissions: activeTab, scripting
+- Host permissions: https://www.youtube.com/*
+- Background service worker
+- Content script for YouTube pages
+
+2. Content Script:
+- Runs on youtube.com/watch
+- Extracts video_id from URL
+- Passes video_id to popup or background script
+
+3. Popup / Side Panel UI:
+- HTML/CSS/JS-based UI
+- Buttons:
+  - Generate Summary
+  - Generate Notes
+  - Visual Explain
+  - Download PDF
+- Displays:
+  - Summary
+  - Notes
+  - Agentic steps
+- Renders diagrams using Mermaid.js or SVG
+
+4. PDF Export:
+- Generate a downloadable PDF containing:
+  - Summary
+  - Notes
+  - Agentic learning steps
+  - Diagrams
+
+5. Extension Folder Structure:
+extension/
+├── manifest.json
+├── content.js
+├── popup.html
+├── popup.js
+├── popup.css
+├── background.js
+
+==================================================
+API KEY HANDLING (CRITICAL)
+==================================================
+
+- The backend MUST check for the presence of an AI API key
+- If missing:
+  - Prompt the user clearly to provide the API key
+  - Explain how to add it via Replit Secrets
+- Supported environment variables:
+  - GEMINI_API_KEY
+  - OPENAI_API_KEY
+- Do NOT proceed with AI calls until the key is provided
+
+==================================================
+GENERAL REQUIREMENTS
+==================================================
+
+- No API keys in code
+- No authentication
+- No database
+- Beginner-friendly, well-commented code
+- Suitable for college mini-project or final-year project
+- Secure, clean, real-world architecture
+
+==================================================
+DELIVERABLES
+==================================================
+
+- Fully working FastAPI backend
+- Fully working Chrome extension
+- README explaining:
+  - How to run backend
+  - How to add API key via Replit Secrets
+  - How to load extension in Chrome Developer Mode
+  - How to test using a YouTube video
+
+IMPORTANT:
+- Do NOT generate a standalone web app
+- Focus ONLY on Chrome extension + backend
+- This single prompt must be sufficient to understand the entire project
