@@ -1,6 +1,7 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import { type Server } from "http";
 import { createProxyMiddleware } from "http-proxy-middleware";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 
 const PYTHON_BACKEND_PORT = 5001;
 
@@ -8,8 +9,23 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Setup authentication first
+  await setupAuth(app);
+  registerAuthRoutes(app);
+
+  // Proxy API requests to Python backend (excluding auth routes)
   app.use(
     "/api",
+    (req, res, next) => {
+      // Skip proxying for auth routes - they're handled by Express
+      if (req.path.startsWith("/login") || 
+          req.path.startsWith("/logout") || 
+          req.path.startsWith("/callback") ||
+          req.path.startsWith("/auth")) {
+        return next("route");
+      }
+      return next();
+    },
     createProxyMiddleware({
       target: `http://127.0.0.1:${PYTHON_BACKEND_PORT}/api`,
       changeOrigin: true,

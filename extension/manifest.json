@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "YouTube Study Assistant",
+  "name": "StudyTube AI",
   "version": "1.0.0",
-  "description": "AI-powered study assistant that generates summaries, notes, and learning plans from YouTube videos",
+  "description": "AI-powered Chrome extension that generates summaries, study notes, and visual diagrams from YouTube videos",
   "permissions": [
     "activeTab",
     "scripting",
