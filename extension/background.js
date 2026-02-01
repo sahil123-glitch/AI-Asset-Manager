@@ -6,8 +6,6 @@
 const BACKEND_URL = 'REPLACE_WITH_YOUR_REPLIT_URL';
 
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('YouTube Study Assistant installed');
-  
   chrome.storage.local.set({
     backendUrl: BACKEND_URL,
     analysisHistory: []
@@ -37,7 +35,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
   
   if (request.action === 'videoChanged') {
-    console.log('Video changed:', request.videoId);
+    // Video change detected
   }
 });
 

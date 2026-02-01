@@ -881,5 +881,4 @@
     subtree: true
   });
 
-  console.log('StudyTube AI: Content script loaded');
 })();
