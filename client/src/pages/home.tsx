@@ -366,131 +366,191 @@ export default function Home() {
             )}
 
             {activeTab === "setup" && (
-              <div className="space-y-6">
-                <Card className="p-6 bg-slate-900/50 border-slate-800">
-                  <h2 className="text-lg font-semibold text-slate-200 mb-4">
-                    Chrome Extension Setup
-                  </h2>
-                  
-                  <div className="space-y-6">
-                    <div className="p-4 bg-cyan-500/10 border border-cyan-500/30 rounded-lg">
-                      <h3 className="font-medium text-cyan-400 mb-2 flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-cyan-500 text-white flex items-center justify-center text-xs font-bold">1</span>
-                        Copy Your Backend URL
-                      </h3>
-                      <div className="flex items-center gap-2 mt-3">
-                        <code className="flex-1 px-3 py-2 bg-slate-800 rounded font-mono text-sm text-slate-300 overflow-x-auto">
-                          {backendUrl}
-                        </code>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={copyBackendUrl}
-                          className="border-cyan-500/30 hover:bg-cyan-500/10"
-                          data-testid="button-copy-url"
-                        >
-                          {copiedUrl ? (
-                            <Check className="w-4 h-4 text-emerald-400" />
-                          ) : (
-                            <Copy className="w-4 h-4" />
-                          )}
-                        </Button>
+              <div className="space-y-8">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 via-purple-500/10 to-cyan-500/10 rounded-2xl blur-xl" />
+                  <Card className="relative p-8 bg-slate-900/80 border-slate-700/50 backdrop-blur-sm rounded-2xl overflow-hidden">
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-cyan-500/20 to-transparent rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+                    <div className="absolute bottom-0 left-0 w-48 h-48 bg-gradient-to-tr from-purple-500/20 to-transparent rounded-full blur-3xl translate-y-1/2 -translate-x-1/2" />
+                    
+                    <div className="relative">
+                      <div className="flex items-center gap-4 mb-8">
+                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-cyan-500 to-purple-600 p-[2px]">
+                          <div className="w-full h-full rounded-2xl bg-slate-900 flex items-center justify-center">
+                            <Download className="w-6 h-6 text-cyan-400" />
+                          </div>
+                        </div>
+                        <div>
+                          <h2 className="text-2xl font-bold text-white">
+                            Chrome Extension Setup
+                          </h2>
+                          <p className="text-slate-400 mt-1">Get started in under 2 minutes</p>
+                        </div>
+                      </div>
+
+                      <div className="relative">
+                        <div className="absolute left-6 top-8 bottom-8 w-px bg-gradient-to-b from-cyan-500 via-purple-500 to-emerald-500" />
+                        
+                        <div className="space-y-6 pl-16">
+                          <div className="relative group">
+                            <div className="absolute -left-[52px] w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 group-hover:scale-110 transition-transform">
+                              <span className="text-white font-bold">1</span>
+                            </div>
+                            <div className="p-5 bg-slate-800/50 hover:bg-slate-800/80 border border-slate-700/50 hover:border-cyan-500/30 rounded-xl transition-all duration-300">
+                              <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
+                                <Copy className="w-4 h-4 text-cyan-400" />
+                                Copy Your API Endpoint
+                              </h3>
+                              <p className="text-slate-400 text-sm mb-4">
+                                This is your unique backend URL. You'll need it to connect the extension.
+                              </p>
+                              <div className="flex items-center gap-3">
+                                <div className="flex-1 px-4 py-3 bg-slate-900/80 border border-slate-600/50 rounded-lg font-mono text-sm text-cyan-300 overflow-x-auto scrollbar-thin">
+                                  {backendUrl}
+                                </div>
+                                <Button
+                                  onClick={copyBackendUrl}
+                                  className={`min-w-[100px] transition-all duration-300 ${
+                                    copiedUrl 
+                                      ? "bg-emerald-500 hover:bg-emerald-600" 
+                                      : "bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500"
+                                  }`}
+                                  data-testid="button-copy-url"
+                                >
+                                  {copiedUrl ? (
+                                    <>
+                                      <Check className="w-4 h-4 mr-2" />
+                                      Copied
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="w-4 h-4 mr-2" />
+                                      Copy
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="relative group">
+                            <div className="absolute -left-[52px] w-10 h-10 rounded-xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/25 group-hover:scale-110 transition-transform">
+                              <span className="text-white font-bold">2</span>
+                            </div>
+                            <div className="p-5 bg-slate-800/50 hover:bg-slate-800/80 border border-slate-700/50 hover:border-purple-500/30 rounded-xl transition-all duration-300">
+                              <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
+                                <Download className="w-4 h-4 text-purple-400" />
+                                Download Extension Files
+                              </h3>
+                              <p className="text-slate-400 text-sm mb-4">
+                                Download the extension folder from the project files panel on the left.
+                              </p>
+                              <div className="flex items-center gap-3 p-3 bg-purple-500/10 border border-purple-500/20 rounded-lg">
+                                <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                                  <FileText className="w-5 h-5 text-purple-400" />
+                                </div>
+                                <div>
+                                  <p className="font-mono text-sm text-purple-300">/extension</p>
+                                  <p className="text-xs text-slate-500">Right-click folder and select "Download as zip"</p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="relative group">
+                            <div className="absolute -left-[52px] w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/25 group-hover:scale-110 transition-transform">
+                              <span className="text-white font-bold">3</span>
+                            </div>
+                            <div className="p-5 bg-slate-800/50 hover:bg-slate-800/80 border border-slate-700/50 hover:border-amber-500/30 rounded-xl transition-all duration-300">
+                              <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
+                                <Settings className="w-4 h-4 text-amber-400" />
+                                Install in Chrome
+                              </h3>
+                              <div className="space-y-3">
+                                <div className="flex items-start gap-3 text-sm">
+                                  <div className="w-6 h-6 rounded-md bg-amber-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <span className="text-amber-400 text-xs font-medium">a</span>
+                                  </div>
+                                  <p className="text-slate-300">
+                                    Open Chrome and navigate to <code className="px-2 py-0.5 bg-slate-700/80 rounded text-xs text-amber-300 font-mono">chrome://extensions</code>
+                                  </p>
+                                </div>
+                                <div className="flex items-start gap-3 text-sm">
+                                  <div className="w-6 h-6 rounded-md bg-amber-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <span className="text-amber-400 text-xs font-medium">b</span>
+                                  </div>
+                                  <p className="text-slate-300">Enable <span className="text-white font-medium">Developer mode</span> in the top right corner</p>
+                                </div>
+                                <div className="flex items-start gap-3 text-sm">
+                                  <div className="w-6 h-6 rounded-md bg-amber-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <span className="text-amber-400 text-xs font-medium">c</span>
+                                  </div>
+                                  <p className="text-slate-300">Click <span className="text-white font-medium">"Load unpacked"</span> and select the unzipped extension folder</p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="relative group">
+                            <div className="absolute -left-[52px] w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/25 group-hover:scale-110 transition-transform">
+                              <span className="text-white font-bold">4</span>
+                            </div>
+                            <div className="p-5 bg-slate-800/50 hover:bg-slate-800/80 border border-slate-700/50 hover:border-emerald-500/30 rounded-xl transition-all duration-300">
+                              <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
+                                <Zap className="w-4 h-4 text-emerald-400" />
+                                Connect & Start Learning
+                              </h3>
+                              <p className="text-slate-400 text-sm mb-4">
+                                Click the extension icon, open Settings, paste your API endpoint from Step 1, and you're ready to go.
+                              </p>
+                              <a
+                                href="https://www.youtube.com"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 border border-emerald-500/30 hover:border-emerald-400/50 rounded-lg text-emerald-400 hover:text-emerald-300 text-sm font-medium transition-all duration-300"
+                              >
+                                <Play className="w-4 h-4" />
+                                Open YouTube to Test
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
+                  </Card>
+                </div>
 
-                    <div className="p-4 bg-purple-500/10 border border-purple-500/30 rounded-lg">
-                      <h3 className="font-medium text-purple-400 mb-2 flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-purple-500 text-white flex items-center justify-center text-xs font-bold">2</span>
-                        Download Extension Files
-                      </h3>
-                      <p className="text-slate-400 text-sm mb-3">
-                        The extension files are in the <code className="px-1.5 py-0.5 bg-slate-800 rounded text-xs">/extension</code> folder.
-                        Download the entire folder to your computer.
-                      </p>
+                <Card className="p-6 bg-slate-900/60 border-slate-700/50 rounded-xl">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-600 to-slate-700 flex items-center justify-center">
+                      <FileText className="w-5 h-5 text-slate-300" />
                     </div>
-
-                    <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
-                      <h3 className="font-medium text-emerald-400 mb-2 flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">3</span>
-                        Load Extension in Chrome
-                      </h3>
-                      <ol className="text-slate-400 text-sm space-y-2 list-decimal list-inside">
-                        <li>Open Chrome and go to <code className="px-1.5 py-0.5 bg-slate-800 rounded text-xs">chrome://extensions</code></li>
-                        <li>Enable "Developer mode" (toggle in top right)</li>
-                        <li>Click "Load unpacked"</li>
-                        <li>Select the downloaded extension folder</li>
-                      </ol>
-                    </div>
-
-                    <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
-                      <h3 className="font-medium text-amber-400 mb-2 flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-bold">4</span>
-                        Configure Backend URL
-                      </h3>
-                      <p className="text-slate-400 text-sm">
-                        Click the extension icon, go to Settings, and paste your backend URL from Step 1.
-                      </p>
-                    </div>
-
-                    <div className="p-4 bg-slate-800/50 border border-slate-700 rounded-lg">
-                      <h3 className="font-medium text-slate-300 mb-2 flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-slate-600 text-white flex items-center justify-center text-xs font-bold">5</span>
-                        Start Using!
-                      </h3>
-                      <p className="text-slate-400 text-sm">
-                        Navigate to any YouTube video and click the extension icon to generate study materials.
-                      </p>
-                      <a
-                        href="https://www.youtube.com"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 mt-3 text-cyan-400 hover:text-cyan-300 text-sm"
-                      >
-                        Open YouTube
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                    </div>
+                    <h2 className="text-lg font-semibold text-white">API Reference</h2>
                   </div>
-                </Card>
-
-                <Card className="p-6 bg-slate-900/50 border-slate-800">
-                  <h2 className="text-lg font-semibold text-slate-200 mb-4">API Documentation</h2>
-                  <div className="space-y-4">
-                    <div className="p-4 bg-slate-800/50 rounded-lg">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">POST</Badge>
-                        <code className="text-slate-300 font-mono text-sm">/api/analyze-video</code>
+                  <div className="grid gap-4">
+                    <div className="p-4 bg-slate-800/50 hover:bg-slate-800/80 border border-slate-700/50 rounded-xl transition-all group">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 font-mono text-xs">POST</Badge>
+                        <code className="text-slate-200 font-mono text-sm group-hover:text-cyan-300 transition-colors">/api/analyze-video</code>
                       </div>
-                      <p className="text-slate-500 text-sm mb-3">Analyze a YouTube video and generate study materials</p>
-                      <pre className="p-3 bg-slate-900 rounded text-xs font-mono text-slate-400 overflow-x-auto">
-{`// Request
-{
-  "video_id": "dQw4w9WgXcQ"
-}
-
-// Response
-{
-  "summary": "...",
-  "notes": [...],
-  "agentic_plan": [...]
-}`}
-                      </pre>
+                      <p className="text-slate-500 text-sm">Analyze a YouTube video and generate comprehensive study materials</p>
                     </div>
 
-                    <div className="p-4 bg-slate-800/50 rounded-lg">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30">GET</Badge>
-                        <code className="text-slate-300 font-mono text-sm">/api/health</code>
+                    <div className="p-4 bg-slate-800/50 hover:bg-slate-800/80 border border-slate-700/50 rounded-xl transition-all group">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30 font-mono text-xs">GET</Badge>
+                        <code className="text-slate-200 font-mono text-sm group-hover:text-cyan-300 transition-colors">/api/health</code>
                       </div>
-                      <p className="text-slate-500 text-sm">Check API health and configuration status</p>
+                      <p className="text-slate-500 text-sm">Check API health status and configuration</p>
                     </div>
 
-                    <div className="p-4 bg-slate-800/50 rounded-lg">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">POST</Badge>
-                        <code className="text-slate-300 font-mono text-sm">/api/generate-pdf</code>
+                    <div className="p-4 bg-slate-800/50 hover:bg-slate-800/80 border border-slate-700/50 rounded-xl transition-all group">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 font-mono text-xs">POST</Badge>
+                        <code className="text-slate-200 font-mono text-sm group-hover:text-cyan-300 transition-colors">/api/generate-pdf</code>
                       </div>
-                      <p className="text-slate-500 text-sm">Generate a PDF from analysis results</p>
+                      <p className="text-slate-500 text-sm">Export study materials to a downloadable PDF</p>
                     </div>
                   </div>
                 </Card>
