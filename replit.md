@@ -43,6 +43,13 @@ A separate extension in `/extension` directory that:
 3. Transcript sent to Gemini AI with structured prompts
 4. AI returns JSON with summary, notes sections, and learning plan with diagram suggestions
 5. Frontend renders content with expandable sections and Mermaid diagram visualization
+6. User can download PDF study materials or ask AI follow-up questions
+
+### API Endpoints
+- **POST /api/analyze-video**: Analyze YouTube video and generate study materials
+- **GET /api/health**: Check API health and configuration status
+- **POST /api/generate-pdf**: Export analysis results to downloadable PDF
+- **POST /api/chat**: Ask AI questions about video content and generate diagrams
 
 ### Database Schema
 Uses Drizzle ORM with PostgreSQL. Currently defines a basic users table for future authentication features. The database connection requires `DATABASE_URL` environment variable.
