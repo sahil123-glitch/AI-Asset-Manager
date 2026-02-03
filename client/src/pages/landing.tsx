@@ -1,5 +1,12 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   BookOpen,
   Sparkles,
@@ -13,11 +20,15 @@ import {
   Youtube,
   ArrowRight,
   Check,
+  Chrome,
+  X,
 } from "lucide-react";
+import { SiGooglechrome } from "react-icons/si";
 import { useAuth } from "@/hooks/useFirebaseAuth";
 
 export default function Landing() {
   const { signIn } = useAuth();
+  const [showExtensionModal, setShowExtensionModal] = useState(false);
 
   const handleSignIn = async () => {
     try {
@@ -26,6 +37,16 @@ export default function Landing() {
       console.error("Sign in failed:", error);
     }
   };
+
+  const handleDownloadExtension = () => {
+    const link = document.createElement('a');
+    link.href = '/studytube-extension.zip';
+    link.download = 'studytube-extension.zip';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="min-h-screen bg-[#0a0a0f]">
       <div className="fixed inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(56,189,248,0.15),transparent)]" />
@@ -90,6 +111,16 @@ export default function Landing() {
                     <Youtube className="w-5 h-5 mr-2" />
                     Start Analyzing Videos
                     <ArrowRight className="w-5 h-5 ml-2" />
+                  </Button>
+                  <Button 
+                    onClick={() => setShowExtensionModal(true)}
+                    size="lg"
+                    variant="outline"
+                    data-testid="button-add-chrome"
+                    className="h-14 px-8 border-white/20 text-white hover:bg-white/10 text-lg font-semibold"
+                  >
+                    <SiGooglechrome className="w-5 h-5 mr-2" />
+                    Add to Chrome
                   </Button>
                 </div>
                 
@@ -264,6 +295,76 @@ export default function Landing() {
           </div>
         </footer>
       </div>
+
+      <Dialog open={showExtensionModal} onOpenChange={setShowExtensionModal}>
+        <DialogContent className="bg-[#12121a] border-white/[0.1] text-white max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3 text-xl">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center">
+                <SiGooglechrome className="w-5 h-5 text-white" />
+              </div>
+              Install Chrome Extension
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6 mt-4">
+            <p className="text-slate-400">
+              Get the StudyTube AI extension for instant video analysis directly on YouTube.
+            </p>
+            
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <span className="text-cyan-400 font-semibold">1</span>
+                </div>
+                <div>
+                  <p className="text-white font-medium">Download Extension</p>
+                  <p className="text-slate-500 text-sm">Click the button below to download the extension zip file</p>
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <span className="text-cyan-400 font-semibold">2</span>
+                </div>
+                <div>
+                  <p className="text-white font-medium">Extract the Zip</p>
+                  <p className="text-slate-500 text-sm">Unzip the downloaded file to a folder on your computer</p>
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <span className="text-cyan-400 font-semibold">3</span>
+                </div>
+                <div>
+                  <p className="text-white font-medium">Open Chrome Extensions</p>
+                  <p className="text-slate-500 text-sm">Go to <code className="bg-white/10 px-2 py-0.5 rounded text-cyan-400">chrome://extensions</code> and enable Developer mode</p>
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <span className="text-cyan-400 font-semibold">4</span>
+                </div>
+                <div>
+                  <p className="text-white font-medium">Load Extension</p>
+                  <p className="text-slate-500 text-sm">Click "Load unpacked" and select the extracted extension folder</p>
+                </div>
+              </div>
+            </div>
+            
+            <Button 
+              onClick={handleDownloadExtension}
+              className="w-full h-12 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-white font-semibold"
+              data-testid="button-download-extension"
+            >
+              <Download className="w-5 h-5 mr-2" />
+              Download Extension
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

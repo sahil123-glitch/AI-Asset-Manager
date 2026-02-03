@@ -27,6 +27,7 @@
   ];
 
   const CATEGORY_TABS = ['All', 'AI', 'Presentations', 'Learning', 'Related'];
+  const DEFAULT_BACKEND_URL = 'https://ai-asset-manager-patil26.replit.app';
 
   // Get backend URL from storage
   async function getBackendUrl() {
@@ -35,7 +36,7 @@
         if (result.backendUrl && result.backendUrl.trim()) {
           resolve(result.backendUrl);
         } else {
-          resolve(null);
+          resolve(DEFAULT_BACKEND_URL);
         }
       });
     });

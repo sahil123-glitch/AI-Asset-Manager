@@ -3,13 +3,22 @@
  * Handles communication between popup and content scripts
  */
 
+const DEFAULT_BACKEND_URL = 'https://ai-asset-manager-patil26.replit.app';
+
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.storage.sync.get(['autoShowPanel', 'autoAnalyze'], (result) => {
+  chrome.storage.sync.get(['autoShowPanel', 'autoAnalyze', 'backendUrl'], (result) => {
+    const updates = {};
     if (result.autoShowPanel === undefined) {
-      chrome.storage.sync.set({
-        autoShowPanel: true,
-        autoAnalyze: false
-      });
+      updates.autoShowPanel = true;
+    }
+    if (result.autoAnalyze === undefined) {
+      updates.autoAnalyze = false;
+    }
+    if (!result.backendUrl) {
+      updates.backendUrl = DEFAULT_BACKEND_URL;
+    }
+    if (Object.keys(updates).length > 0) {
+      chrome.storage.sync.set(updates);
     }
   });
 });
@@ -17,11 +26,7 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'analyzeVideo') {
     chrome.storage.sync.get(['backendUrl'], (result) => {
-      const backendUrl = result.backendUrl;
-      if (!backendUrl) {
-        sendResponse({ success: false, error: 'Backend URL not configured. Please set it in extension settings.' });
-        return;
-      }
+      const backendUrl = result.backendUrl || DEFAULT_BACKEND_URL;
       analyzeVideo(request.videoId, backendUrl)
         .then(data => sendResponse({ success: true, data }))
         .catch(error => sendResponse({ success: false, error: error.message }));
@@ -31,7 +36,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   
   if (request.action === 'getBackendUrl') {
     chrome.storage.sync.get(['backendUrl'], (result) => {
-      sendResponse({ backendUrl: result.backendUrl || '' });
+      sendResponse({ backendUrl: result.backendUrl || DEFAULT_BACKEND_URL });
     });
     return true;
   }

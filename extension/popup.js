@@ -3,13 +3,15 @@
  * Handles UI interactions and opens the side panel
  */
 
+const DEFAULT_BACKEND_URL = 'https://ai-asset-manager-patil26.replit.app';
+
 document.addEventListener('DOMContentLoaded', () => {
   initUI();
   checkCurrentTab();
 });
 
 let currentVideoId = null;
-let backendUrl = '';
+let backendUrl = DEFAULT_BACKEND_URL;
 
 /**
  * Initialize UI event listeners
@@ -22,7 +24,7 @@ function initUI() {
   
   // Load saved settings
   chrome.storage.sync.get(['backendUrl', 'autoShowPanel', 'autoAnalyze'], (result) => {
-    backendUrl = result.backendUrl || '';
+    backendUrl = result.backendUrl || DEFAULT_BACKEND_URL;
     document.getElementById('backend-url').value = backendUrl;
     document.getElementById('auto-show-panel').checked = result.autoShowPanel !== false;
     document.getElementById('auto-analyze').checked = result.autoAnalyze === true;
