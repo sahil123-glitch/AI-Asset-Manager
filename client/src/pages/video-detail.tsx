@@ -19,6 +19,10 @@ import {
   Share,
   Send,
   Sparkles,
+  Presentation,
+  FileDown,
+  Layers,
+  Check,
 } from "lucide-react";
 import MindMap from "@/components/mind-map";
 
@@ -41,6 +45,11 @@ interface ChatMessage {
   diagram?: string;
 }
 
+interface SlideContent {
+  title: string;
+  points: string[];
+}
+
 export default function VideoDetail() {
   const [, params] = useRoute("/video/:id");
   const videoId = params?.id || "";
@@ -50,6 +59,9 @@ export default function VideoDetail() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [expandedTranscript, setExpandedTranscript] = useState(false);
+  const [pdfGenerated, setPdfGenerated] = useState(false);
+  const [presentationSlides, setPresentationSlides] = useState<SlideContent[]>([]);
+  const [currentSlide, setCurrentSlide] = useState(0);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const backendUrl = window.location.origin;
 
@@ -90,8 +102,68 @@ export default function VideoDetail() {
     },
   });
 
+  const pdfMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`${backendUrl}/api/generate-pdf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          video_id: videoId,
+          summary: result?.summary || "",
+          notes: result?.notes || [],
+        }),
+      });
+      if (!response.ok) throw new Error("PDF generation failed");
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `study-guide-${videoId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      return true;
+    },
+    onSuccess: () => {
+      setPdfGenerated(true);
+    },
+  });
+
+  const presentationMutation = useMutation({
+    mutationFn: async () => {
+      const slides: SlideContent[] = [];
+      slides.push({
+        title: "Study Guide",
+        points: [result?.summary?.slice(0, 100) + "..." || "Video Summary"],
+      });
+      result?.notes?.forEach((section) => {
+        slides.push({
+          title: section.heading,
+          points: section.points.slice(0, 4),
+        });
+      });
+      result?.agentic_plan?.slice(0, 3).forEach((step) => {
+        slides.push({
+          title: `Step ${step.step}: ${step.concept}`,
+          points: [step.explanation],
+        });
+      });
+      return slides;
+    },
+    onSuccess: (slides) => {
+      setPresentationSlides(slides);
+      setCurrentSlide(0);
+    },
+  });
+
   useEffect(() => {
     if (videoId) {
+      setResult(null);
+      setChatMessages([]);
+      setPdfGenerated(false);
+      setPresentationSlides([]);
+      setCurrentSlide(0);
       analyzeMutation.mutate(videoId);
     }
   }, [videoId]);
@@ -241,7 +313,15 @@ export default function VideoDetail() {
                 data-testid="tab-ai-chat"
               >
                 <MessageSquare className="w-4 h-4 mr-2" />
-                AI Chat
+                Chat
+              </TabsTrigger>
+              <TabsTrigger
+                value="export"
+                className="text-slate-400 data-[state=active]:text-white data-[state=active]:border-b-2 data-[state=active]:border-indigo-500 rounded-none px-4"
+                data-testid="tab-export"
+              >
+                <Layers className="w-4 h-4 mr-2" />
+                Export
               </TabsTrigger>
             </TabsList>
           </div>
@@ -369,6 +449,123 @@ export default function VideoDetail() {
                 </Button>
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="export" className="flex-1 overflow-hidden m-0">
+            <ScrollArea className="h-full">
+              <div className="p-4 space-y-4">
+                <Card className="p-4 bg-white/[0.02] border-white/[0.06]">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-10 h-10 rounded-lg bg-red-500/20 flex items-center justify-center">
+                      <FileDown className="w-5 h-5 text-red-400" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-white">PDF Study Guide</h3>
+                      <p className="text-xs text-slate-500">Download comprehensive notes as PDF</p>
+                    </div>
+                  </div>
+                  <Button
+                    onClick={() => pdfMutation.mutate()}
+                    disabled={pdfMutation.isPending || !result}
+                    className="w-full bg-red-600 hover:bg-red-500"
+                    data-testid="button-generate-pdf"
+                  >
+                    {pdfMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Generating...
+                      </>
+                    ) : pdfGenerated ? (
+                      <>
+                        <Check className="w-4 h-4 mr-2" />
+                        Downloaded
+                      </>
+                    ) : (
+                      <>
+                        <FileDown className="w-4 h-4 mr-2" />
+                        Generate PDF
+                      </>
+                    )}
+                  </Button>
+                </Card>
+
+                <Card className="p-4 bg-white/[0.02] border-white/[0.06]">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center">
+                      <Presentation className="w-5 h-5 text-orange-400" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-white">AI Presentation</h3>
+                      <p className="text-xs text-slate-500">Generate slides from video content</p>
+                    </div>
+                  </div>
+                  <Button
+                    onClick={() => presentationMutation.mutate()}
+                    disabled={presentationMutation.isPending || !result}
+                    className="w-full bg-orange-600 hover:bg-orange-500"
+                    data-testid="button-generate-presentation"
+                  >
+                    {presentationMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Creating Slides...
+                      </>
+                    ) : (
+                      <>
+                        <Presentation className="w-4 h-4 mr-2" />
+                        Generate Presentation
+                      </>
+                    )}
+                  </Button>
+                </Card>
+
+                {presentationSlides.length > 0 && (
+                  <Card className="p-4 bg-white/[0.02] border-white/[0.06]">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-medium text-white">Preview Slides</h3>
+                      <Badge className="bg-orange-500/20 text-orange-400 border-0">
+                        {currentSlide + 1} / {presentationSlides.length}
+                      </Badge>
+                    </div>
+                    <div className="aspect-video bg-gradient-to-br from-indigo-600 to-purple-700 rounded-lg p-6 flex flex-col justify-center mb-4">
+                      <h4 className="text-xl font-bold text-white mb-4 text-center">
+                        {presentationSlides[currentSlide]?.title}
+                      </h4>
+                      <ul className="space-y-2">
+                        {presentationSlides[currentSlide]?.points.map((point, idx) => (
+                          <li key={idx} className="text-white/90 text-sm flex items-start gap-2">
+                            <span className="text-white/60">•</span>
+                            {point.slice(0, 80)}{point.length > 80 ? "..." : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentSlide(Math.max(0, currentSlide - 1))}
+                        disabled={currentSlide === 0}
+                        className="border-white/10 text-slate-300"
+                        data-testid="button-prev-slide"
+                      >
+                        Previous
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentSlide(Math.min(presentationSlides.length - 1, currentSlide + 1))}
+                        disabled={currentSlide === presentationSlides.length - 1}
+                        className="border-white/10 text-slate-300"
+                        data-testid="button-next-slide"
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  </Card>
+                )}
+              </div>
+            </ScrollArea>
           </TabsContent>
         </Tabs>
       </div>

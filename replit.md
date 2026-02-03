@@ -2,7 +2,15 @@
 
 ## Overview
 
-StudyTube AI is a professional Chrome extension that automatically detects YouTube videos and injects an AI-powered side panel for generating study materials. The system uses Google's Gemini AI to detect video categories (business, educational, technical, etc.) and suggest appropriate visualizations (pie charts for business, flowcharts for education, sequence diagrams for technical videos). Features include auto-transcript extraction, smart summaries with key insights, categorized diagrams, PDF export, AI chat, and Firebase Authentication with Google sign-in.
+StudyTube AI is a YouTube-focused learning platform with a Chrome extension and web dashboard. The platform is designed specifically around YouTube video content. Core features:
+
+- **AI YouTube Analysis**: Transcribe and summarize YouTube videos using Google Gemini AI
+- **AI Chat**: Ask questions about analyzed video content
+- **AI Flashcards**: Create study flashcard decks from video content
+- **My Notes**: Gallery of saved study materials organized by source
+- **Export Features**: Generate PDF study guides and presentation slides from specific YouTube videos (not general-purpose tools)
+
+The system uses Google's Gemini AI to analyze video content and generate study materials. Firebase Authentication with Google sign-in handles user authentication.
 
 ## User Preferences
 
@@ -42,8 +50,14 @@ A separate extension in `/extension` directory that:
 2. Backend extracts transcript using youtube-transcript-api
 3. Transcript sent to Gemini AI with structured prompts
 4. AI returns JSON with summary, notes sections, and learning plan with diagram suggestions
-5. Frontend renders content with expandable sections and Mermaid diagram visualization
-6. User can download PDF study materials or ask AI follow-up questions
+5. Frontend renders content with expandable sections, mind map visualization
+6. User can download PDF study materials, generate presentation slides, or ask AI follow-up questions
+7. All export features (PDF, Presentation) work only with analyzed YouTube video content - not general purpose
+
+### Removed Features (Scope Reduction)
+- AI Book Library: Removed to focus on YouTube content
+- AI Math/Homework: Removed to focus on YouTube content
+- Subscriptions/Pricing: Removed as not in current scope
 
 ### API Endpoints
 - **POST /api/analyze-video**: Analyze YouTube video and generate study materials

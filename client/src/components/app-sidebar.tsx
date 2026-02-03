@@ -22,13 +22,8 @@ import {
   Plus,
   Youtube,
   MessageSquare,
-  FileText,
-  Presentation,
-  Calculator,
   CreditCard as Cards,
-  BookOpen,
   FileEdit,
-  Settings,
   ChevronDown,
   ChevronRight,
   Chrome,
@@ -55,22 +50,16 @@ const menuItems: MenuItem[] = [
     path: "/youtube",
     submenu: [
       { label: "Transcribe & Summarize", path: "/youtube/transcribe" },
-      { label: "Subscriptions", path: "/youtube/subscriptions" },
       { label: "YouTube Notes", path: "/youtube/notes" },
       { label: "Search", path: "/youtube/search" },
     ],
   },
   { id: "ai-chat", label: "AI Chat", icon: MessageSquare, path: "/chat", badge: "New" },
-  { id: "ai-pdf", label: "AI PDF", icon: FileText, path: "/pdf" },
-  { id: "ai-presentation", label: "AI Presentation", icon: Presentation, path: "/presentation", badge: "Hot" },
-  { id: "ai-math", label: "AI Math & Homework", icon: Calculator, path: "/math" },
   { id: "ai-flashcards", label: "AI Flashcards", icon: Cards, path: "/flashcards" },
-  { id: "ai-books", label: "AI Book Library", icon: BookOpen, path: "/books" },
 ];
 
 const bottomItems = [
   { id: "my-notes", label: "My Notes", icon: FileEdit, path: "/notes" },
-  { id: "subscriptions", label: "Subscriptions", icon: Settings, path: "/subscriptions" },
 ];
 
 export function AppSidebar() {
@@ -185,11 +174,6 @@ export function AppSidebar() {
                     <Link href={item.path} data-testid={`nav-${item.id}`}>
                       <item.icon className="w-4 h-4" />
                       <span>{item.label}</span>
-                      {item.id === "subscriptions" && (
-                        <Badge className="ml-auto bg-orange-500 hover:bg-orange-500 text-white text-xs">
-                          Save 30%
-                        </Badge>
-                      )}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

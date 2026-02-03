@@ -12,13 +12,8 @@ import Home from "@/pages/home";
 import Create from "@/pages/create";
 import VideoDetail from "@/pages/video-detail";
 import AIChat from "@/pages/ai-chat";
-import AIPdf from "@/pages/ai-pdf";
-import AIPresentation from "@/pages/ai-presentation";
-import AIMath from "@/pages/ai-math";
 import AIFlashcards from "@/pages/ai-flashcards";
-import AIBooks from "@/pages/ai-books";
 import MyNotes from "@/pages/my-notes";
-import Subscriptions from "@/pages/subscriptions";
 import { Loader2 } from "lucide-react";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -52,17 +47,11 @@ function DashboardRoutes() {
         <Route path="/create" component={Create} />
         <Route path="/video/:id" component={VideoDetail} />
         <Route path="/youtube/transcribe" component={Create} />
-        <Route path="/youtube/subscriptions" component={Create} />
         <Route path="/youtube/notes" component={MyNotes} />
         <Route path="/youtube/search" component={Create} />
         <Route path="/chat" component={AIChat} />
-        <Route path="/pdf" component={AIPdf} />
-        <Route path="/presentation" component={AIPresentation} />
-        <Route path="/math" component={AIMath} />
         <Route path="/flashcards" component={AIFlashcards} />
-        <Route path="/books" component={AIBooks} />
         <Route path="/notes" component={MyNotes} />
-        <Route path="/subscriptions" component={Subscriptions} />
         <Route component={NotFound} />
       </Switch>
     </DashboardLayout>
