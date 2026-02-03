@@ -318,6 +318,21 @@
     });
   }
 
+  function getComingSoonHTML(feature) {
+    return `
+      <div class="st-coming-soon">
+        <div class="st-coming-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 6v6l4 2"/>
+          </svg>
+        </div>
+        <h3>${feature}</h3>
+        <p>This feature is coming soon. Stay tuned for updates!</p>
+      </div>
+    `;
+  }
+
   function updateContent() {
     const content = document.getElementById('st-content');
     if (!content) return;
@@ -338,6 +353,15 @@
         break;
       case 'mindmap':
         content.innerHTML = isLoggedIn ? getMindMapHTML() : getLoginPromptHTML();
+        break;
+      case 'capture':
+        content.innerHTML = getComingSoonHTML('Video Capture');
+        break;
+      case 'podcast':
+        content.innerHTML = getComingSoonHTML('AI Podcast');
+        break;
+      case 'presentation':
+        content.innerHTML = getComingSoonHTML('AI Presentation');
         break;
       default:
         content.innerHTML = getLoginPromptHTML();
@@ -469,8 +493,16 @@
   }
 
   function toggleExpand() {
-    const currentWidth = parseInt(panel.style.width || PANEL_WIDTH);
-    panel.style.width = currentWidth === PANEL_WIDTH ? '500px' : `${PANEL_WIDTH}px`;
+    const currentWidth = parseInt(panel.style.width) || PANEL_WIDTH;
+    const isExpanded = currentWidth > PANEL_WIDTH;
+    const newWidth = isExpanded ? PANEL_WIDTH : 500;
+    panel.style.width = `${newWidth}px`;
+    
+    // Adjust YouTube player width
+    const player = document.querySelector('#player-theater-container, #player-container');
+    if (player) {
+      player.style.marginRight = `${newWidth}px`;
+    }
   }
 
   function scrollCategories(direction) {
@@ -1087,6 +1119,44 @@
         color: #a5b4fc;
         overflow-x: auto;
         white-space: pre-wrap;
+      }
+
+      .st-coming-soon {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 60px 20px;
+        text-align: center;
+      }
+
+      .st-coming-icon {
+        width: 64px;
+        height: 64px;
+        background: rgba(99, 102, 241, 0.1);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+      }
+
+      .st-coming-icon svg {
+        width: 32px;
+        height: 32px;
+        color: #a5b4fc;
+      }
+
+      .st-coming-soon h3 {
+        color: #fff;
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .st-coming-soon p {
+        color: #64748b;
+        font-size: 14px;
       }
     `;
   }
