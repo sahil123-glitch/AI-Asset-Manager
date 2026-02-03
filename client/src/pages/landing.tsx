@@ -14,8 +14,18 @@ import {
   ArrowRight,
   Check,
 } from "lucide-react";
+import { useAuth } from "@/hooks/useFirebaseAuth";
 
 export default function Landing() {
+  const { signIn } = useAuth();
+
+  const handleSignIn = async () => {
+    try {
+      await signIn();
+    } catch (error) {
+      console.error("Sign in failed:", error);
+    }
+  };
   return (
     <div className="min-h-screen bg-[#0a0a0f]">
       <div className="fixed inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(56,189,248,0.15),transparent)]" />
@@ -31,18 +41,20 @@ export default function Landing() {
               <span className="font-semibold text-lg text-white">StudyTube AI</span>
             </div>
             <div className="flex items-center gap-4">
-              <a
-                href="/api/login"
+              <button
+                onClick={handleSignIn}
                 className="text-slate-400 hover:text-white transition-colors text-sm font-medium"
                 data-testid="link-login"
               >
                 Sign In
-              </a>
-              <a href="/api/login" data-testid="button-get-started">
-                <Button className="bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-white shadow-lg shadow-cyan-500/25">
-                  Get Started Free
-                </Button>
-              </a>
+              </button>
+              <Button 
+                onClick={handleSignIn}
+                data-testid="button-get-started"
+                className="bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-white shadow-lg shadow-cyan-500/25"
+              >
+                Get Started Free
+              </Button>
             </div>
           </div>
         </header>
@@ -69,13 +81,16 @@ export default function Landing() {
                 </p>
                 
                 <div className="flex flex-wrap justify-center gap-4 mb-12">
-                  <a href="/api/login" data-testid="button-hero-start">
-                    <Button size="lg" className="h-14 px-8 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-white text-lg font-semibold shadow-xl shadow-cyan-500/30">
-                      <Youtube className="w-5 h-5 mr-2" />
-                      Start Analyzing Videos
-                      <ArrowRight className="w-5 h-5 ml-2" />
-                    </Button>
-                  </a>
+                  <Button 
+                    onClick={handleSignIn}
+                    size="lg" 
+                    data-testid="button-hero-start"
+                    className="h-14 px-8 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-white text-lg font-semibold shadow-xl shadow-cyan-500/30"
+                  >
+                    <Youtube className="w-5 h-5 mr-2" />
+                    Start Analyzing Videos
+                    <ArrowRight className="w-5 h-5 ml-2" />
+                  </Button>
                 </div>
                 
                 <div className="flex flex-wrap justify-center gap-6 text-sm text-slate-500">
@@ -225,12 +240,15 @@ export default function Landing() {
               <p className="text-slate-400 mb-10 max-w-2xl mx-auto">
                 Join thousands of students and professionals who use StudyTube AI to learn faster and smarter.
               </p>
-              <a href="/api/login" data-testid="button-cta-start">
-                <Button size="lg" className="h-14 px-10 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-lg font-semibold shadow-xl shadow-purple-500/30">
-                  Get Started Free
-                  <ArrowRight className="w-5 h-5 ml-2" />
-                </Button>
-              </a>
+              <Button 
+                onClick={handleSignIn}
+                size="lg" 
+                data-testid="button-cta-start"
+                className="h-14 px-10 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-lg font-semibold shadow-xl shadow-purple-500/30"
+              >
+                Get Started Free
+                <ArrowRight className="w-5 h-5 ml-2" />
+              </Button>
             </div>
           </section>
         </main>

@@ -29,7 +29,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/hooks/useFirebaseAuth";
 
 interface NoteSection {
   heading: string;
@@ -69,7 +69,7 @@ interface ChatMessage {
 }
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, signOut } = useAuth();
   const [videoId, setVideoId] = useState("");
   const [currentVideoId, setCurrentVideoId] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -238,19 +238,19 @@ export default function Dashboard() {
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-3">
                 <Avatar className="w-8 h-8">
-                  <AvatarImage src={user?.profileImageUrl || undefined} />
+                  <AvatarImage src={user?.photoURL || undefined} />
                   <AvatarFallback className="bg-cyan-500/20 text-cyan-400 text-sm">
-                    {user?.firstName?.[0] || user?.email?.[0] || "U"}
+                    {user?.displayName?.[0] || user?.email?.[0] || "U"}
                   </AvatarFallback>
                 </Avatar>
                 <span className="text-slate-300 text-sm hidden md:block">
-                  {user?.firstName || user?.email?.split("@")[0] || "User"}
+                  {user?.displayName || user?.email?.split("@")[0] || "User"}
                 </span>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => logout()}
+                onClick={() => signOut()}
                 className="text-slate-400 hover:text-white"
                 data-testid="button-logout"
               >

@@ -20,10 +20,12 @@ function initUI() {
   document.getElementById('close-settings').addEventListener('click', toggleSettings);
   document.getElementById('save-settings').addEventListener('click', saveSettings);
   
-  // Load saved backend URL
-  chrome.storage.sync.get(['backendUrl'], (result) => {
+  // Load saved settings
+  chrome.storage.sync.get(['backendUrl', 'autoShowPanel', 'autoAnalyze'], (result) => {
     backendUrl = result.backendUrl || '';
     document.getElementById('backend-url').value = backendUrl;
+    document.getElementById('auto-show-panel').checked = result.autoShowPanel !== false;
+    document.getElementById('auto-analyze').checked = result.autoAnalyze === true;
   });
   
   // Action buttons
@@ -93,9 +95,15 @@ function toggleSettings() {
  */
 function saveSettings() {
   const url = document.getElementById('backend-url').value.trim();
+  const autoShowPanel = document.getElementById('auto-show-panel').checked;
+  const autoAnalyze = document.getElementById('auto-analyze').checked;
   backendUrl = url;
   
-  chrome.storage.sync.set({ backendUrl: url }, () => {
+  chrome.storage.sync.set({ 
+    backendUrl: url,
+    autoShowPanel: autoShowPanel,
+    autoAnalyze: autoAnalyze
+  }, () => {
     toggleSettings();
     showToast('Settings saved!');
   });
@@ -145,6 +153,7 @@ function showNotYouTubeState() {
   hide('video-info');
   hide('action-buttons');
   hide('error-state');
+  hide('config-warning');
   show('not-youtube');
 }
 
@@ -153,6 +162,15 @@ function showActionButtons() {
   hide('error-state');
   show('video-info');
   show('action-buttons');
+  
+  // Check if backend URL is configured
+  chrome.storage.sync.get(['backendUrl'], (result) => {
+    if (!result.backendUrl || !result.backendUrl.trim()) {
+      show('config-warning');
+    } else {
+      hide('config-warning');
+    }
+  });
 }
 
 function showError(message) {

@@ -1,48 +1,51 @@
 /**
- * YouTube Study Assistant - Background Service Worker
+ * StudyTube AI - Background Service Worker
  * Handles communication between popup and content scripts
  */
 
-const BACKEND_URL = 'REPLACE_WITH_YOUR_REPLIT_URL';
-
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.storage.local.set({
-    backendUrl: BACKEND_URL,
-    analysisHistory: []
+  chrome.storage.sync.get(['autoShowPanel', 'autoAnalyze'], (result) => {
+    if (result.autoShowPanel === undefined) {
+      chrome.storage.sync.set({
+        autoShowPanel: true,
+        autoAnalyze: false
+      });
+    }
   });
 });
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'analyzeVideo') {
-    analyzeVideo(request.videoId, request.backendUrl)
-      .then(result => sendResponse({ success: true, data: result }))
-      .catch(error => sendResponse({ success: false, error: error.message }));
+    chrome.storage.sync.get(['backendUrl'], (result) => {
+      const backendUrl = result.backendUrl;
+      if (!backendUrl) {
+        sendResponse({ success: false, error: 'Backend URL not configured. Please set it in extension settings.' });
+        return;
+      }
+      analyzeVideo(request.videoId, backendUrl)
+        .then(data => sendResponse({ success: true, data }))
+        .catch(error => sendResponse({ success: false, error: error.message }));
+    });
     return true;
   }
   
   if (request.action === 'getBackendUrl') {
-    chrome.storage.local.get(['backendUrl'], (result) => {
-      sendResponse({ backendUrl: result.backendUrl || BACKEND_URL });
+    chrome.storage.sync.get(['backendUrl'], (result) => {
+      sendResponse({ backendUrl: result.backendUrl || '' });
     });
     return true;
   }
   
   if (request.action === 'setBackendUrl') {
-    chrome.storage.local.set({ backendUrl: request.url }, () => {
+    chrome.storage.sync.set({ backendUrl: request.url }, () => {
       sendResponse({ success: true });
     });
     return true;
   }
-  
-  if (request.action === 'videoChanged') {
-    // Video change detected
-  }
 });
 
 async function analyzeVideo(videoId, backendUrl) {
-  const url = backendUrl || BACKEND_URL;
-  
-  const response = await fetch(`${url}/api/analyze-video`, {
+  const response = await fetch(`${backendUrl}/api/analyze-video`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

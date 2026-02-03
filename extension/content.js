@@ -12,11 +12,15 @@
   let analysisResult = null;
   let isAnalyzing = false;
 
-  // Get backend URL from storage or use default
+  // Get backend URL from storage - user must configure in popup settings
   async function getBackendUrl() {
     return new Promise((resolve) => {
       chrome.storage.sync.get(['backendUrl'], (result) => {
-        resolve(result.backendUrl || 'https://youtube-study-ai.replit.app');
+        if (result.backendUrl && result.backendUrl.trim()) {
+          resolve(result.backendUrl);
+        } else {
+          resolve(null);
+        }
       });
     });
   }
@@ -565,6 +569,10 @@
 
     try {
       const backendUrl = await getBackendUrl();
+      if (!backendUrl) {
+        throw new Error('Please configure your backend URL in the extension settings. Click the StudyTube AI icon and go to Settings.');
+      }
+      
       const response = await fetch(`${backendUrl}/api/analyze-video`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -572,7 +580,7 @@
       });
 
       if (!response.ok) {
-        throw new Error('Analysis failed');
+        throw new Error('Analysis failed. Please check your backend URL.');
       }
 
       analysisResult = await response.json();
@@ -810,10 +818,24 @@
     });
   }
 
+  // Get user settings from storage
+  async function getSettings() {
+    return new Promise((resolve) => {
+      chrome.storage.sync.get(['autoShowPanel', 'autoAnalyze'], (result) => {
+        resolve({
+          autoShowPanel: result.autoShowPanel !== false, // Default true
+          autoAnalyze: result.autoAnalyze === true // Default false
+        });
+      });
+    });
+  }
+
   // Initialize on YouTube video pages
-  function init() {
+  async function init() {
     const videoId = getVideoId();
     if (!videoId) return;
+
+    const settings = await getSettings();
 
     // Create FAB
     if (!document.getElementById('studytube-fab')) {
@@ -824,6 +846,7 @@
     if (currentVideoId !== videoId) {
       currentVideoId = videoId;
       analysisResult = null;
+      
       if (panel) {
         const content = document.getElementById('studytube-content');
         content.innerHTML = `
@@ -848,6 +871,16 @@
           </div>
         `;
         document.getElementById('studytube-analyze').addEventListener('click', analyzeVideo);
+      }
+
+      // Auto-show panel if enabled
+      if (settings.autoShowPanel) {
+        showPanel();
+        
+        // Auto-analyze if enabled
+        if (settings.autoAnalyze && !isAnalyzing) {
+          setTimeout(() => analyzeVideo(), 500);
+        }
       }
     }
   }
