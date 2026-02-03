@@ -80,6 +80,33 @@ export default function VideoDetail() {
     },
     onSuccess: (data) => {
       setResult(data);
+      
+      // Save to localStorage for My Notes page - only if we have a valid summary
+      if (data.summary && data.summary.length > 0) {
+        try {
+          const savedNotes = localStorage.getItem("studytube_notes");
+          const notes = savedNotes ? JSON.parse(savedNotes) : [];
+          const existingIndex = notes.findIndex((n: any) => n.videoId === videoId);
+          
+          const noteEntry = {
+            id: existingIndex >= 0 ? notes[existingIndex].id : Date.now().toString(),
+            title: data.summary.slice(0, 60) + (data.summary.length > 60 ? "..." : ""),
+            videoId: videoId,
+            summary: data.summary.slice(0, 150) + (data.summary.length > 150 ? "..." : ""),
+            date: new Date().toISOString().split("T")[0],
+          };
+          
+          if (existingIndex >= 0) {
+            notes[existingIndex] = noteEntry;
+          } else {
+            notes.unshift(noteEntry);
+          }
+          
+          localStorage.setItem("studytube_notes", JSON.stringify(notes.slice(0, 50)));
+        } catch (e) {
+          console.error("Failed to save note:", e);
+        }
+      }
     },
   });
 

@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
 import {
   Youtube,
-  Loader2,
   Brain,
   Sparkles,
   Play,
@@ -14,7 +13,6 @@ import {
 export default function Create() {
   const [, setLocation] = useLocation();
   const [youtubeUrl, setYoutubeUrl] = useState("");
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const extractVideoId = (url: string) => {
     const patterns = [
@@ -32,7 +30,6 @@ export default function Create() {
     if (!youtubeUrl) return;
     const videoId = extractVideoId(youtubeUrl);
     if (videoId) {
-      setIsAnalyzing(true);
       setLocation(`/video/${videoId}`);
     }
   };
@@ -80,18 +77,12 @@ export default function Create() {
               />
               <Button
                 onClick={handleSummarize}
-                disabled={!youtubeUrl || isAnalyzing}
+                disabled={!youtubeUrl}
                 className="h-12 px-6 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-medium rounded-xl shadow-lg shadow-indigo-500/25"
                 data-testid="button-summarize"
               >
-                {isAnalyzing ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <>
-                    <Play className="w-5 h-5 mr-2" />
-                    Analyze
-                  </>
-                )}
+                <Play className="w-5 h-5 mr-2" />
+                Analyze
               </Button>
             </div>
           </div>

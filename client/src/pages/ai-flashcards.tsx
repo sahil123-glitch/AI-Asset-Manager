@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useMutation } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import {
   Sparkles,
   Loader2,
@@ -15,6 +16,7 @@ import {
   BookOpen,
   Layers,
   Trash2,
+  AlertCircle,
 } from "lucide-react";
 
 interface Flashcard {
@@ -38,6 +40,7 @@ export default function AIFlashcards() {
   const [newDeckName, setNewDeckName] = useState("");
   const [newDeckTopic, setNewDeckTopic] = useState("");
   const backendUrl = window.location.origin;
+  const { toast } = useToast();
 
   const createDeckMutation = useMutation({
     mutationFn: async ({ name, topic }: { name: string; topic: string }) => {
@@ -69,11 +72,12 @@ export default function AIFlashcards() {
         }
         
         if (cards.length === 0) {
-          cards = [
-            { id: `${Date.now()}-1`, question: `What is ${newDeckTopic}?`, answer: `${newDeckTopic} is a key concept in this topic.` },
-            { id: `${Date.now()}-2`, question: `Why is ${newDeckTopic} important?`, answer: `Understanding ${newDeckTopic} helps in practical applications.` },
-            { id: `${Date.now()}-3`, question: `How do you apply ${newDeckTopic}?`, answer: `${newDeckTopic} can be applied through various methods.` },
-          ];
+          toast({
+            title: "Generation Failed",
+            description: "AI couldn't generate flashcards. Please try again with a different topic.",
+            variant: "destructive",
+          });
+          return;
         }
 
         const newDeck: Deck = {
@@ -84,19 +88,24 @@ export default function AIFlashcards() {
         setDecks([...decks, newDeck]);
         setNewDeckName("");
         setNewDeckTopic("");
+        toast({
+          title: "Deck Created",
+          description: `Created ${cards.length} flashcards for "${newDeckName}"`,
+        });
       } catch {
-        const newDeck: Deck = {
-          id: Date.now().toString(),
-          name: newDeckName,
-          cards: [
-            { id: `${Date.now()}-1`, question: `What is ${newDeckTopic}?`, answer: `${newDeckTopic} is a fundamental concept.` },
-            { id: `${Date.now()}-2`, question: `Why study ${newDeckTopic}?`, answer: `It provides essential knowledge.` },
-          ],
-        };
-        setDecks([...decks, newDeck]);
-        setNewDeckName("");
-        setNewDeckTopic("");
+        toast({
+          title: "Generation Failed",
+          description: "Failed to parse AI response. Please try again.",
+          variant: "destructive",
+        });
       }
+    },
+    onError: () => {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to connect to AI service. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
