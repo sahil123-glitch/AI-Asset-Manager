@@ -1,8 +1,8 @@
-# YouTube Study Assistant
+# StudyTube AI
 
 ## Overview
 
-An AI-powered Chrome extension that generates summaries, study notes, and step-by-step learning plans from YouTube videos. The system uses Google's Gemini AI to analyze video transcripts and produce structured educational content including Mermaid diagrams for visual learning.
+StudyTube AI is a professional Chrome extension that automatically detects YouTube videos and injects an AI-powered side panel for generating study materials. The system uses Google's Gemini AI to detect video categories (business, educational, technical, etc.) and suggest appropriate visualizations (pie charts for business, flowcharts for education, sequence diagrams for technical videos). Features include auto-transcript extraction, smart summaries with key insights, categorized diagrams, PDF export, AI chat, and Firebase Authentication with Google sign-in.
 
 ## User Preferences
 
