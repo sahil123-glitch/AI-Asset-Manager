@@ -67,16 +67,30 @@ export default function VideoDetail() {
 
   const analyzeMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`${backendUrl}/api/analyze-video`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ video_id: id }),
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail?.error || "Analysis failed");
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minute timeout
+      
+      try {
+        const response = await fetch(`${backendUrl}/api/analyze-video`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ video_id: id }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+        
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.detail?.error || "Analysis failed");
+        }
+        return response.json();
+      } catch (err: any) {
+        clearTimeout(timeoutId);
+        if (err.name === 'AbortError') {
+          throw new Error("Analysis timed out. Please try again.");
+        }
+        throw err;
       }
-      return response.json();
     },
     onSuccess: (data) => {
       setResult(data);
