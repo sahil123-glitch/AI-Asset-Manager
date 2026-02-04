@@ -225,14 +225,31 @@ export default function VideoDetail() {
   }
 
   if (analyzeMutation.isError) {
+    const errorMessage = analyzeMutation.error?.message || "Unable to analyze this video";
+    const isTranscriptError = errorMessage.toLowerCase().includes("transcript") || 
+                              errorMessage.toLowerCase().includes("unavailable");
+    
     return (
       <div className="flex items-center justify-center h-full">
         <Card className="p-8 bg-red-500/5 border-red-500/20 max-w-md">
           <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-4" />
           <h2 className="text-xl font-semibold text-white text-center mb-2">Analysis Failed</h2>
-          <p className="text-slate-400 text-center">
-            {analyzeMutation.error?.message || "Unable to analyze this video"}
-          </p>
+          <p className="text-slate-400 text-center mb-4">{errorMessage}</p>
+          {isTranscriptError && (
+            <p className="text-slate-500 text-sm text-center">
+              This video may not have captions/subtitles enabled. Try a different video that has closed captions available.
+            </p>
+          )}
+          <div className="mt-6 flex justify-center">
+            <Button
+              variant="outline"
+              onClick={() => window.history.back()}
+              className="border-white/10 text-slate-300"
+              data-testid="button-go-back"
+            >
+              Go Back
+            </Button>
+          </div>
         </Card>
       </div>
     );
