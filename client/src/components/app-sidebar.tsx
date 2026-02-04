@@ -25,9 +25,9 @@ import {
   CreditCard as Cards,
   FileEdit,
   ChevronDown,
-  ChevronRight,
   Chrome,
   Sparkles,
+  LogOut,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -84,14 +84,6 @@ export function AppSidebar() {
             <span className="font-semibold text-lg text-white">StudyTube AI</span>
           </div>
         </Link>
-        <Button
-          className="mt-4 w-full bg-indigo-600 hover:bg-indigo-500 text-white gap-2"
-          size="sm"
-          data-testid="button-back-version"
-        >
-          <ChevronRight className="w-4 h-4" />
-          Back to New Version
-        </Button>
       </SidebarHeader>
 
       <SidebarContent className="px-2">
@@ -208,6 +200,15 @@ export function AppSidebar() {
               </p>
               <p className="text-xs text-slate-500 truncate">{user.email}</p>
             </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={signOut}
+              className="text-slate-400 hover:text-white hover:bg-white/[0.05]"
+              data-testid="button-logout"
+            >
+              <LogOut className="w-4 h-4" />
+            </Button>
           </div>
         )}
       </SidebarFooter>
