@@ -14,38 +14,36 @@ export async function registerRoutes(
   registerAuthRoutes(app);
 
   // Proxy API requests to Python backend (excluding auth routes)
-  app.use(
-    "/api",
-    (req, res, next) => {
-      // Skip proxying for auth routes - they're handled by Express
-      if (req.path.startsWith("/login") || 
-          req.path.startsWith("/logout") || 
-          req.path.startsWith("/callback") ||
-          req.path.startsWith("/auth")) {
-        return next("route");
-      }
-      return next();
-    },
-    createProxyMiddleware({
-      target: `http://127.0.0.1:${PYTHON_BACKEND_PORT}/api`,
-      changeOrigin: true,
-      on: {
-        error: (err, req, res) => {
-          console.error("Proxy error:", err.message);
-          if (res && "writeHead" in res) {
-            (res as any).writeHead(502, { "Content-Type": "application/json" });
-            (res as any).end(
-              JSON.stringify({
-                error: "Backend unavailable",
-                details:
-                  "The Python backend is not running. Please start it with: python -m uvicorn backend.main:app --host 0.0.0.0 --port 5001",
-              })
-            );
-          }
-        },
+  const apiProxy = createProxyMiddleware({
+    target: `http://127.0.0.1:${PYTHON_BACKEND_PORT}`,
+    changeOrigin: true,
+    timeout: 120000,
+    proxyTimeout: 120000,
+    on: {
+      error: (err, req, res) => {
+        console.error("Proxy error:", err.message);
+        if (res && "writeHead" in res) {
+          (res as any).writeHead(502, { "Content-Type": "application/json" });
+          (res as any).end(
+            JSON.stringify({
+              error: "Backend unavailable",
+              details:
+                "The Python backend is not running. Please start it with: python -m uvicorn backend.main:app --host 0.0.0.0 --port 5001",
+            })
+          );
+        }
       },
-    })
-  );
+      proxyRes: (proxyRes, req, res) => {
+        console.log(`Proxy response: ${req.method} ${req.url} -> ${proxyRes.statusCode}`);
+      },
+    },
+  });
+
+  // Handle specific API routes - proxy to Python backend
+  app.post("/api/analyze-video", apiProxy);
+  app.get("/api/health", apiProxy);
+  app.post("/api/generate-pdf", apiProxy);
+  app.post("/api/chat", apiProxy);
 
   return httpServer;
 }
