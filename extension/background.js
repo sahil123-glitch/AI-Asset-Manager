@@ -1,11 +1,15 @@
 /**
  * StudyTube AI - Background Service Worker
- * Handles communication between popup and content scripts
+ * Handles ALL backend API calls on behalf of content.js
+ * 
+ * ARCHITECTURE: content.js sends messages here, background.js makes fetch calls,
+ * then returns results back to content.js. This avoids YouTube CSP/CORS issues.
  */
 
 const DEFAULT_BACKEND_URL = 'https://ai-asset-manager-patil26.replit.app';
 
 chrome.runtime.onInstalled.addListener(() => {
+  console.log('[StudyTube BG] Extension installed');
   chrome.storage.sync.get(['autoShowPanel', 'autoAnalyze', 'backendUrl'], (result) => {
     const updates = {};
     if (result.autoShowPanel === undefined) {
@@ -23,20 +27,46 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.action === 'analyzeVideo') {
+async function getBackendUrl() {
+  return new Promise((resolve) => {
     chrome.storage.sync.get(['backendUrl'], (result) => {
-      const backendUrl = result.backendUrl || DEFAULT_BACKEND_URL;
-      analyzeVideo(request.videoId, backendUrl)
-        .then(data => sendResponse({ success: true, data }))
-        .catch(error => sendResponse({ success: false, error: error.message }));
+      resolve(result.backendUrl || DEFAULT_BACKEND_URL);
     });
+  });
+}
+
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  console.log('[StudyTube BG] Received message:', request.action);
+
+  if (request.action === 'analyzeVideo') {
+    handleAnalyzeVideo(request.videoId)
+      .then(data => {
+        console.log('[StudyTube BG] Analysis success for video:', request.videoId);
+        sendResponse({ success: true, data });
+      })
+      .catch(error => {
+        console.error('[StudyTube BG] Analysis error:', error.message);
+        sendResponse({ success: false, error: error.message });
+      });
     return true;
   }
-  
+
+  if (request.action === 'chatMessage') {
+    handleChatMessage(request.message, request.context, request.requestType)
+      .then(data => {
+        console.log('[StudyTube BG] Chat response received');
+        sendResponse({ success: true, data });
+      })
+      .catch(error => {
+        console.error('[StudyTube BG] Chat error:', error.message);
+        sendResponse({ success: false, error: error.message });
+      });
+    return true;
+  }
+
   if (request.action === 'getBackendUrl') {
-    chrome.storage.sync.get(['backendUrl'], (result) => {
-      sendResponse({ backendUrl: result.backendUrl || DEFAULT_BACKEND_URL });
+    getBackendUrl().then(url => {
+      sendResponse({ backendUrl: url });
     });
     return true;
   }
@@ -49,7 +79,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 });
 
-async function analyzeVideo(videoId, backendUrl) {
+async function handleAnalyzeVideo(videoId) {
+  const backendUrl = await getBackendUrl();
+  console.log('[StudyTube BG] Fetching analysis from:', backendUrl);
+
   const response = await fetch(`${backendUrl}/api/analyze-video`, {
     method: 'POST',
     headers: {
@@ -60,8 +93,34 @@ async function analyzeVideo(videoId, backendUrl) {
   
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail?.error || errorData.detail || 'Analysis failed');
+    const errorMsg = errorData.detail?.error || errorData.detail || `Server error (${response.status})`;
+    throw new Error(errorMsg);
   }
   
+  return response.json();
+}
+
+async function handleChatMessage(message, context, requestType) {
+  const backendUrl = await getBackendUrl();
+  console.log('[StudyTube BG] Sending chat message to:', backendUrl);
+
+  const response = await fetch(`${backendUrl}/api/chat`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      message: message,
+      context: context || '',
+      request_type: requestType || 'question'
+    })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const errorMsg = errorData.detail?.error || errorData.detail || `Chat failed (${response.status})`;
+    throw new Error(errorMsg);
+  }
+
   return response.json();
 }

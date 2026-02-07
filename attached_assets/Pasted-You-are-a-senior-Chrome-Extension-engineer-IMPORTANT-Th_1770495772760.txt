@@ -1,0 +1,181 @@
+You are a senior Chrome Extension engineer.
+
+IMPORTANT:
+This project ALREADY EXISTS.
+DO NOT rebuild the app.
+DO NOT redesign the website.
+DO NOT rewrite backend or Gemini logic.
+
+Your task is to FIX the Chrome Extension integration and make it behave
+EXACTLY like the NoteGPT Chrome Extension.
+
+================================================================
+CURRENT STATE (FACTS — DO NOT IGNORE)
+================================================================
+
+- The backend API already works (Gemini + Firebase).
+- The web app already works (routes like /youtube/transcribe, /notes, /chat, /flashcards).
+- The Chrome extension UI appears on YouTube.
+- BUT the Analyze button FAILS with:
+
+  TypeError: Failed to fetch
+  at content.js (analyzeVideo)
+
+This error happens because the extension is calling the backend
+DIRECTLY from content.js, which is NOT allowed.
+
+The issue is EXTENSION ARCHITECTURE, not AI, not backend, not Firebase.
+
+================================================================
+ROOT CAUSE (MUST BE FIXED)
+================================================================
+
+content.js is doing:
+  fetch(backendUrl)
+
+This ALWAYS fails due to:
+- YouTube CSP
+- CORS restrictions
+- Content script limitations
+
+NoteGPT NEVER calls backend from content.js.
+
+================================================================
+MANDATORY ARCHITECTURE (NO DEVIATION)
+================================================================
+
+You MUST refactor the extension to use this flow:
+
+YouTube Page
+ → content.js (UI + DOM ONLY)
+ → chrome.runtime.sendMessage
+ → background.js
+ → EXISTING backend API (Replit)
+ → background.js
+ → content.js
+ → Render sidebar UI
+
+❌ content.js must NEVER call fetch to backend
+❌ content.js must NEVER call Gemini
+❌ content.js must NEVER call Firebase
+
+================================================================
+WHAT YOU MUST CHANGE (AND ONLY THIS)
+================================================================
+
+1. FIX content.js
+   - Remove ALL direct fetch calls to backend
+   - Replace with chrome.runtime.sendMessage
+   - Only handle:
+     - UI
+     - DOM injection
+     - videoId extraction
+     - rendering response
+
+2. FIX background.js
+   - Handle ANALYZE_VIDEO messages
+   - Perform backend fetch from background.js
+   - Return response to content.js
+   - Keep existing backend endpoint unchanged
+
+3. FIX manifest.json
+   - Ensure permissions allow background fetch
+   - youtube.com/watch* must be matched
+   - No unnecessary permissions
+
+DO NOT:
+- Change backend routes
+- Change Gemini logic
+- Change Firebase schema
+- Change website pages
+
+================================================================
+REFERENCE PRODUCT: NOTE GPT (MATCH EXACTLY)
+================================================================
+
+On youtube.com/watch pages:
+
+- A fixed right-side sidebar appears automatically
+- Dark themed
+- ~380–420px width
+- Integrated into YouTube layout
+- NO iframe
+- NO popup
+- NO full website embedded
+- NO dashboard navigation
+- NO credits / quotas UI
+
+Sidebar features ONLY:
+- Summary
+- Transcript
+- Notes
+- AI Chat (video-scoped)
+- Mind Map button
+
+================================================================
+CRITICAL BEHAVIOR DIFFERENCE (DO NOT MISS)
+================================================================
+
+ON YOUTUBE:
+- Lightweight sidebar only
+- NO heavy rendering
+- NO mind map canvas
+- NO routing
+
+ON WEBSITE:
+- Full StudyTube app
+- Mind map editor
+- Firebase storage
+- Flashcards
+- Notes management
+
+Mind Map behavior:
+Clicking "Mind Map" in sidebar
+→ Redirect user to existing website route:
+  /mindmap?videoId=XXXX
+(SAME AS NoteGPT)
+
+================================================================
+BACKGROUND.JS (REQUIRED PATTERN)
+================================================================
+
+background.js MUST:
+
+- Listen for messages:
+  { type: "ANALYZE_VIDEO", videoId }
+- Fetch existing backend endpoint
+- Return JSON response
+- Handle errors properly
+- Use `return true` for async response
+
+================================================================
+DEBUGGING (MANDATORY)
+================================================================
+
+Add console logs for:
+- content.js loaded
+- videoId detected
+- message sent to background.js
+- backend response received
+- error cases
+
+Errors must be visible:
+✔ Chrome DevTools
+✔ Sidebar UI
+
+================================================================
+FINAL SUCCESS CONDITIONS
+================================================================
+
+WITHOUT touching backend or website:
+
+1. Open any YouTube video
+2. Sidebar appears automatically
+3. Clicking Analyze works (NO Failed to fetch)
+4. Summary / Notes / Transcript render
+5. AI Chat works per video
+6. Mind Map button opens website
+7. Behavior matches NoteGPT screenshots exactly
+
+Fix ONLY the integration issues.
+Explain every change you make and WHY you made it.

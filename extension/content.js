@@ -1,10 +1,15 @@
 /**
  * StudyTube AI - Content Script
  * Clean NoteGPT-style side panel for YouTube video analysis
+ * 
+ * ARCHITECTURE: content.js handles UI/DOM only.
+ * All backend API calls go through chrome.runtime.sendMessage -> background.js
  */
 
 (function() {
   'use strict';
+
+  console.log('[StudyTube] Content script loaded');
 
   const PANEL_WIDTH = 320;
   let panel = null;
@@ -12,7 +17,6 @@
   let analysisResult = null;
   let transcriptData = null;
   let isAnalyzing = false;
-  let isLoggedIn = false;
   let currentTab = 'transcript';
 
   const TABS = [
@@ -24,21 +28,11 @@
 
   const DEFAULT_BACKEND_URL = 'https://ai-asset-manager-patil26.replit.app';
 
-  async function getBackendUrl() {
-    return new Promise((resolve) => {
-      chrome.storage.sync.get(['backendUrl'], (result) => {
-        if (result.backendUrl && result.backendUrl.trim()) {
-          resolve(result.backendUrl);
-        } else {
-          resolve(DEFAULT_BACKEND_URL);
-        }
-      });
-    });
-  }
-
   function getVideoId() {
     const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get('v');
+    const videoId = urlParams.get('v');
+    console.log('[StudyTube] Video ID detected:', videoId);
+    return videoId;
   }
 
   function getVideoTitle() {
@@ -140,9 +134,9 @@
           <span>View Note</span>
         </button>
         <div class="st-footer-icons">
-          <button class="st-icon-btn" title="Copy">${getIcon('copy')}</button>
-          <button class="st-icon-btn" title="Share">${getIcon('share')}</button>
-          <button class="st-icon-btn" title="Download">${getIcon('download')}</button>
+          <button class="st-icon-btn st-copy-btn" title="Copy">${getIcon('copy')}</button>
+          <button class="st-icon-btn st-share-btn" title="Share">${getIcon('share')}</button>
+          <button class="st-icon-btn st-download-btn" title="Download">${getIcon('download')}</button>
         </div>
       </div>
     `;
@@ -150,7 +144,7 @@
 
   function getTranscriptHTML() {
     if (!transcriptData || transcriptData.length === 0) {
-      return '<div class="st-empty">No transcript available</div>';
+      return '<div class="st-empty">No transcript available. Click "Analyze Video" first.</div>';
     }
 
     return `
@@ -160,7 +154,6 @@
             <span class="st-time">${formatTime(item.start)}</span>
             <div class="st-text">
               <p>${item.text}</p>
-              <button class="st-read-more">Read More</button>
             </div>
           </div>
         `).join('')}
@@ -187,9 +180,6 @@
             </ul>
           </div>
         ` : ''}
-        <div class="st-summary-actions">
-          <button class="st-smart-summary-btn">Smart Summary</button>
-        </div>
       </div>
     `;
   }
@@ -246,6 +236,15 @@
     `;
   }
 
+  function getErrorHTML(errorMessage) {
+    return `
+      <div class="st-error-state">
+        <p class="st-error-text">${errorMessage}</p>
+        <button class="st-analyze-btn" id="st-analyze-btn">Try Again</button>
+      </div>
+    `;
+  }
+
   function updateContent() {
     const content = document.getElementById('st-content');
     if (!content) return;
@@ -287,6 +286,17 @@
         }
       });
     }
+
+    const suggestions = document.querySelectorAll('.st-chat-suggestions li');
+    suggestions.forEach(li => {
+      li.addEventListener('click', () => {
+        const chatInput = document.getElementById('st-chat-input');
+        if (chatInput) {
+          chatInput.value = li.textContent;
+          sendChatMessage();
+        }
+      });
+    });
   }
 
   async function sendChatMessage() {
@@ -298,65 +308,126 @@
     const message = chatInput.value.trim();
     if (!message) return;
 
+    console.log('[StudyTube] Sending chat message via background.js');
+
     messagesDiv.innerHTML += `
       <div class="st-chat-message user">
-        <p>${message}</p>
+        <p>${escapeHtml(message)}</p>
       </div>
     `;
     chatInput.value = '';
 
+    const context = analysisResult ? `Summary: ${analysisResult.summary}` : '';
+
     try {
-      const backendUrl = await getBackendUrl();
-      const context = analysisResult ? `Summary: ${analysisResult.summary}` : '';
-      
-      const response = await fetch(`${backendUrl}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, context, request_type: 'question' })
+      const response = await sendMessageToBackground({
+        action: 'chatMessage',
+        message: message,
+        context: context,
+        requestType: 'question'
       });
 
-      if (response.ok) {
-        const data = await response.json();
+      if (response && response.success) {
         messagesDiv.innerHTML += `
           <div class="st-chat-message assistant">
-            <p>${data.response}</p>
+            <p>${response.data.response}</p>
+          </div>
+        `;
+      } else {
+        const errorMsg = response?.error || 'Failed to get response';
+        console.error('[StudyTube] Chat error:', errorMsg);
+        messagesDiv.innerHTML += `
+          <div class="st-chat-message assistant">
+            <p style="color: #f87171;">Error: ${escapeHtml(errorMsg)}</p>
           </div>
         `;
       }
     } catch (error) {
-      console.error('Chat error:', error);
+      console.error('[StudyTube] Chat error:', error);
+      messagesDiv.innerHTML += `
+        <div class="st-chat-message assistant">
+          <p style="color: #f87171;">Error: Could not reach the server. Please try again.</p>
+        </div>
+      `;
     }
 
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
   }
 
+  function sendMessageToBackground(message) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage(message, (response) => {
+        if (chrome.runtime.lastError) {
+          console.error('[StudyTube] Runtime error:', chrome.runtime.lastError.message);
+          reject(new Error(chrome.runtime.lastError.message));
+        } else {
+          resolve(response);
+        }
+      });
+    });
+  }
+
   async function analyzeVideo() {
     const videoId = getVideoId();
-    if (!videoId) return;
+    if (!videoId) {
+      console.error('[StudyTube] No video ID found');
+      return;
+    }
+
+    console.log('[StudyTube] Sending analyze request to background.js for video:', videoId);
 
     isAnalyzing = true;
     updateContent();
 
     try {
-      const backendUrl = await getBackendUrl();
-      const response = await fetch(`${backendUrl}/api/analyze-video`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ video_id: videoId })
+      const response = await sendMessageToBackground({
+        action: 'analyzeVideo',
+        videoId: videoId
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        analysisResult = data;
-        transcriptData = data.transcript || [];
+      console.log('[StudyTube] Received response from background.js:', response?.success);
+
+      if (response && response.success) {
+        analysisResult = response.data;
+        transcriptData = response.data.transcript || [];
         currentVideoId = videoId;
+        console.log('[StudyTube] Analysis complete. Transcript items:', transcriptData.length);
+      } else {
+        const errorMsg = response?.error || 'Analysis failed';
+        console.error('[StudyTube] Analysis error:', errorMsg);
+        isAnalyzing = false;
+        const content = document.getElementById('st-content');
+        if (content) {
+          content.innerHTML = getErrorHTML(errorMsg);
+          const retryBtn = document.getElementById('st-analyze-btn');
+          if (retryBtn) {
+            retryBtn.addEventListener('click', analyzeVideo);
+          }
+        }
+        return;
       }
     } catch (error) {
-      console.error('Analysis error:', error);
+      console.error('[StudyTube] Analysis error:', error);
+      isAnalyzing = false;
+      const content = document.getElementById('st-content');
+      if (content) {
+        content.innerHTML = getErrorHTML('Could not reach the server. Check your connection and try again.');
+        const retryBtn = document.getElementById('st-analyze-btn');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', analyzeVideo);
+        }
+      }
+      return;
     }
 
     isAnalyzing = false;
     updateContent();
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
   }
 
   function setupEventListeners() {
@@ -380,30 +451,27 @@
 
     const expandBtn = document.getElementById('st-expand-btn');
     if (expandBtn) {
-      expandBtn.addEventListener('click', async () => {
-        const backendUrl = await getBackendUrl();
+      expandBtn.addEventListener('click', () => {
         const videoId = getVideoId();
         if (videoId) {
-          window.open(`${backendUrl}/video/${videoId}`, '_blank');
+          window.open(`${DEFAULT_BACKEND_URL}/video/${videoId}`, '_blank');
         }
       });
     }
 
     const loginBtn = document.getElementById('st-login-btn');
     if (loginBtn) {
-      loginBtn.addEventListener('click', async () => {
-        const backendUrl = await getBackendUrl();
-        window.open(backendUrl, '_blank');
+      loginBtn.addEventListener('click', () => {
+        window.open(DEFAULT_BACKEND_URL, '_blank');
       });
     }
 
     const saveBtn = document.getElementById('st-save-btn');
     if (saveBtn) {
-      saveBtn.addEventListener('click', async () => {
-        const backendUrl = await getBackendUrl();
+      saveBtn.addEventListener('click', () => {
         const videoId = getVideoId();
         if (videoId) {
-          window.open(`${backendUrl}/video/${videoId}`, '_blank');
+          window.open(`${DEFAULT_BACKEND_URL}/video/${videoId}`, '_blank');
         }
       });
     }
@@ -414,6 +482,18 @@
         analysisResult = null;
         transcriptData = null;
         updateContent();
+      });
+    }
+
+    const copyBtn = panel.querySelector('.st-copy-btn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        if (analysisResult) {
+          const text = `Summary: ${analysisResult.summary || ''}\n\nNotes:\n${(analysisResult.notes || []).map(n => `${n.heading}\n${n.points.join('\n')}`).join('\n\n')}`;
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('Copied to clipboard!');
+          });
+        }
       });
     }
 
@@ -429,6 +509,17 @@
         }
       }
     });
+  }
+
+  function showToast(message) {
+    let toast = document.getElementById('st-toast');
+    if (toast) toast.remove();
+    toast = document.createElement('div');
+    toast.id = 'st-toast';
+    toast.textContent = message;
+    toast.style.cssText = 'position:fixed;bottom:80px;right:20px;background:#6366f1;color:white;padding:10px 20px;border-radius:8px;z-index:10001;font-size:13px;font-family:-apple-system,sans-serif;';
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2000);
   }
 
   function getPanelStyles() {
@@ -622,6 +713,17 @@
         color: #64748b;
       }
 
+      .st-error-state {
+        text-align: center;
+        padding: 40px 20px;
+      }
+
+      .st-error-text {
+        color: #f87171;
+        margin-bottom: 16px;
+        line-height: 1.5;
+      }
+
       .st-loading {
         display: flex;
         flex-direction: column;
@@ -681,16 +783,6 @@
         margin: 0;
       }
 
-      .st-read-more {
-        color: #6366f1;
-        background: none;
-        border: none;
-        padding: 0;
-        margin-top: 8px;
-        cursor: pointer;
-        font-size: 12px;
-      }
-
       .st-summary-content h3,
       .st-summary-content h4 {
         color: white;
@@ -720,25 +812,6 @@
 
       .st-key-points li {
         margin: 8px 0;
-      }
-
-      .st-summary-actions {
-        margin-top: 20px;
-      }
-
-      .st-smart-summary-btn {
-        padding: 8px 16px;
-        background: rgba(99,102,241,0.1);
-        border: 1px solid rgba(99,102,241,0.3);
-        border-radius: 6px;
-        color: #818cf8;
-        font-size: 13px;
-        cursor: pointer;
-        transition: all 0.2s;
-      }
-
-      .st-smart-summary-btn:hover {
-        background: rgba(99,102,241,0.2);
       }
 
       .st-notes-content {
@@ -939,6 +1012,8 @@
   function init() {
     if (!getVideoId()) return;
 
+    console.log('[StudyTube] Initializing panel for video:', getVideoId());
+
     setTimeout(() => {
       createPanel();
       adjustYouTubeLayout();
@@ -984,6 +1059,12 @@
     } else if (request.action === 'analyze') {
       analyzeVideo();
       sendResponse({ success: true });
+    } else if (request.action === 'getVideoInfo') {
+      sendResponse({
+        isYouTubeVideo: !!getVideoId(),
+        videoId: getVideoId(),
+        videoTitle: getVideoTitle()
+      });
     }
     return true;
   });
