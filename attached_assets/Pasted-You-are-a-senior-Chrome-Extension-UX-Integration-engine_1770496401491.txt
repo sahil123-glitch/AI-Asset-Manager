@@ -1,0 +1,165 @@
+You are a senior Chrome Extension UX + Integration engineer.
+
+IMPORTANT CONTEXT:
+- The Chrome extension architecture is ALREADY FIXED.
+- content.js now correctly uses background.js for API calls.
+- Backend, Gemini, Firebase, and website already work.
+- DO NOT touch backend logic.
+- DO NOT rebuild the app.
+
+Your task is to ALIGN the EXTENSION UX and BEHAVIOR
+to match the NoteGPT Chrome Extension exactly.
+
+================================================================
+GOAL
+================================================================
+
+Make the YouTube sidebar behave, look, and feel like NoteGPT,
+while keeping the FULL StudyTube app ONLY on the website.
+
+================================================================
+WHAT MUST BE IMPLEMENTED NOW
+================================================================
+
+### 1️⃣ SIDEBAR MINIMAL MODE (VERY IMPORTANT)
+
+On YOUTUBE sidebar, show ONLY:
+
+- Summary
+- Transcript
+- Notes
+- AI Chat (video-scoped)
+- Mind Map button
+
+REMOVE or HIDE from YouTube sidebar:
+❌ Left navigation
+❌ Create
+❌ Search
+❌ Flashcards
+❌ My Notes
+❌ Dashboard UI
+❌ Any full web-app layout
+
+The sidebar must feel like a **viewer**, not a dashboard.
+
+================================================================
+2️⃣ TAB-BASED UI (NOTE GPT STYLE)
+================================================================
+
+Convert sidebar content into TABS:
+
+Top bar:
+------------------------------------------------
+StudyTube AI
+[ Summary | Transcript | Notes | AI Chat | Mind Map ]
+------------------------------------------------
+
+- Only ONE tab visible at a time
+- Active tab must be highlighted
+- Switching tabs must NOT re-fetch data
+- Data is cached per videoId
+
+================================================================
+3️⃣ AI CHAT – VIDEO SCOPED ONLY
+================================================================
+
+AI Chat in sidebar MUST:
+
+- Be limited to the current YouTube video
+- Automatically include video context
+- Provide suggested prompts like:
+  - What is this video about?
+  - Summarize key points
+  - Explain simply
+- NOT behave like global chat
+
+DO NOT reuse the full /chat web page UI here.
+
+================================================================
+4️⃣ MIND MAP BUTTON (CRITICAL)
+================================================================
+
+Mind Map MUST behave EXACTLY like NoteGPT:
+
+- DO NOT render mind map inside YouTube
+- DO NOT load canvas in sidebar
+
+When user clicks "Mind Map":
+→ Redirect to EXISTING website route:
+  /mindmap?videoId=XXXX
+→ Open in a new tab
+→ Load full interactive mind map there
+
+================================================================
+5️⃣ YOUTUBE SPA NAVIGATION FIX
+================================================================
+
+YouTube is a SPA.
+
+Implement:
+- Detection of video changes WITHOUT page reload
+- When videoId changes:
+  - Reset sidebar state
+  - Clear previous analysis
+  - Allow re-analysis
+
+Use:
+- URL polling OR
+- MutationObserver OR
+- yt-navigate-finish event
+
+Behavior must match NoteGPT:
+- Sidebar persists
+- Content updates per video
+
+================================================================
+6️⃣ AUTO-ANALYZE (OPTIONAL BUT RECOMMENDED)
+================================================================
+
+If user already analyzed a video before:
+- Auto-load analysis from backend/Firebase
+- Skip re-analysis
+- Show cached result instantly
+
+================================================================
+7️⃣ VISUAL ALIGNMENT (NOTE GPT FEEL)
+================================================================
+
+Apply UI polish:
+
+- Dark theme
+- Rounded cards
+- Clean typography
+- Fixed width (~380–420px)
+- Smooth hover states
+- No ads
+- No credits
+- No quotas
+- No marketing banners
+
+================================================================
+STRICT RULES
+================================================================
+
+DO NOT:
+❌ Embed the website in iframe
+❌ Add routing to sidebar
+❌ Call backend from content.js
+❌ Add new backend endpoints
+❌ Break existing app pages
+
+================================================================
+FINAL SUCCESS CHECK
+================================================================
+
+1. Open YouTube video
+2. Sidebar appears automatically
+3. Clean tabbed UI (like NoteGPT)
+4. Summary / Notes / Transcript work
+5. AI Chat is video-specific
+6. Mind Map redirects to website
+7. Switching videos updates sidebar
+8. No dashboard UI inside YouTube
+
+Implement ONLY frontend + extension-side changes.
+Explain clearly what was changed and why.

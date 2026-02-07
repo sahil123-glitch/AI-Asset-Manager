@@ -1,0 +1,118 @@
+You are a senior backend engineer debugging a production API.
+
+IMPORTANT CONTEXT:
+- Chrome extension architecture is already fixed.
+- Requests now correctly reach the backend.
+- The endpoint /api/analyze-video is returning HTTP 502.
+- This failure occurs BOTH from the website and the Chrome extension.
+- Therefore, the issue is INTERNAL BACKEND LOGIC.
+
+DO NOT change frontend or extension code.
+DO NOT change API routes.
+DO NOT redesign the app.
+
+Your task is to DEBUG and FIX the backend so /api/analyze-video
+never crashes and always returns a valid JSON response.
+
+================================================================
+CURRENT FAILURE
+================================================================
+
+Error observed in browser:
+- Failed to load resource
+- Status: 502
+- Endpoint: /api/analyze-video
+
+This indicates an unhandled exception in the backend.
+
+================================================================
+WHAT YOU MUST DO
+================================================================
+
+1️⃣ Wrap the ENTIRE /api/analyze-video logic in try/catch
+
+- No unhandled promise rejections
+- No server crashes
+- Always return JSON
+
+On error, return:
+{
+  success: false,
+  error: "Human readable message"
+}
+
+================================================================
+2️⃣ ADD DEFENSIVE CHECKS (CRITICAL)
+================================================================
+
+Before calling Gemini:
+
+- Verify Gemini API key exists
+- Verify model name is valid
+- Log Gemini request + response safely
+
+Before fetching transcript:
+
+- Check if transcript exists
+- Handle videos with NO captions
+- Provide fallback transcript:
+  "Transcript not available for this video."
+
+================================================================
+3️⃣ FIREBASE SAFETY
+================================================================
+
+- DO NOT assume authenticated user
+- If req.user is missing:
+  - Skip saving to Firebase
+  - Still return analysis result
+
+Extension requests may be unauthenticated.
+
+================================================================
+4️⃣ LOGGING (MANDATORY)
+================================================================
+
+Add console logs for:
+- Request received
+- videoId
+- Transcript fetch result
+- Gemini call start
+- Gemini call success/failure
+- Final response sent
+
+Logs must make it IMPOSSIBLE for this endpoint to fail silently.
+
+================================================================
+5️⃣ RESPONSE CONTRACT (DO NOT BREAK)
+================================================================
+
+Always return:
+
+{
+  success: true,
+  summary: string,
+  notes: array,
+  transcript: string,
+  mindMap: object | null
+}
+
+If partial failure:
+- summary may still exist
+- transcript may be fallback
+- mindMap may be null
+
+But NEVER crash.
+
+================================================================
+FINAL GOAL
+================================================================
+
+- /api/analyze-video returns 200 for all videos
+- No 502 errors
+- Website analysis page works
+- Chrome extension analysis works
+- Backend is stable and defensive
+
+Fix the backend step-by-step.
+Explain exactly what was failing and how you fixed it.
