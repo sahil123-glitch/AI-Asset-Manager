@@ -1,6 +1,6 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { type Server } from "http";
-import { createProxyMiddleware } from "http-proxy-middleware";
+import { createProxyMiddleware, fixRequestBody } from "http-proxy-middleware";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 
 const PYTHON_BACKEND_PORT = 5001;
@@ -9,37 +9,37 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Setup authentication first
   await setupAuth(app);
   registerAuthRoutes(app);
 
-  // Proxy API requests to Python backend (excluding auth routes)
   const apiProxy = createProxyMiddleware({
     target: `http://127.0.0.1:${PYTHON_BACKEND_PORT}`,
     changeOrigin: true,
     timeout: 120000,
     proxyTimeout: 120000,
     on: {
+      proxyReq: fixRequestBody,
       error: (err, req, res) => {
         console.error("Proxy error:", err.message);
         if (res && "writeHead" in res) {
           (res as any).writeHead(502, { "Content-Type": "application/json" });
           (res as any).end(
             JSON.stringify({
+              success: false,
               error: "Backend unavailable",
-              details:
-                "The Python backend is not running. Please start it with: python -m uvicorn backend.main:app --host 0.0.0.0 --port 5001",
+              details: "The Python backend is not responding. Please try again.",
             })
           );
         }
       },
-      proxyRes: (proxyRes, req, res) => {
-        console.log(`Proxy response: ${req.method} ${req.url} -> ${proxyRes.statusCode}`);
+      proxyRes: (proxyRes, req) => {
+        console.log(
+          `Proxy response: ${req.method} ${req.url} -> ${proxyRes.statusCode}`
+        );
       },
     },
   });
 
-  // Handle specific API routes - proxy to Python backend
   app.post("/api/analyze-video", apiProxy);
   app.get("/api/health", apiProxy);
   app.post("/api/generate-pdf", apiProxy);

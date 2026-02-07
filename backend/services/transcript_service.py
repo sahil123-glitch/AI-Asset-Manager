@@ -90,6 +90,45 @@ class TranscriptService:
             return "", f"Error fetching transcript: {str(e)}"
     
     @staticmethod
+    def get_transcript_entries(video_id: str):
+        """
+        Get transcript as list of {text, start, duration} entries for the sidebar.
+        Returns empty list on any error.
+        """
+        try:
+            clean_id = TranscriptService.extract_video_id(video_id)
+            api = YouTubeTranscriptApi()
+            transcript_list = list(api.list(clean_id))
+
+            selected_transcript = None
+            for transcript in transcript_list:
+                if transcript.language_code == 'en' and not transcript.is_generated:
+                    selected_transcript = transcript
+                    break
+            if not selected_transcript:
+                for transcript in transcript_list:
+                    if transcript.language_code == 'en':
+                        selected_transcript = transcript
+                        break
+            if not selected_transcript and transcript_list:
+                selected_transcript = transcript_list[0]
+            if not selected_transcript:
+                return []
+
+            transcript_data = api.fetch(clean_id, languages=[selected_transcript.language_code])
+            return [
+                {
+                    "text": entry.text.replace('\n', ' ').strip(),
+                    "start": entry.start,
+                    "duration": entry.duration
+                }
+                for entry in transcript_data
+            ]
+        except Exception as e:
+            print(f"[transcript] Error getting entries: {e}")
+            return []
+
+    @staticmethod
     def truncate_transcript(text: str, max_chars: int = 30000) -> str:
         """
         Truncate transcript to avoid exceeding API limits.

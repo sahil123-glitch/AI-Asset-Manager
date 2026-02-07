@@ -26,12 +26,20 @@ class AgenticStep(BaseModel):
     animation: Optional[str] = Field(None, description="Optional animation suggestion")
 
 
+class TranscriptEntry(BaseModel):
+    """A single transcript entry with timestamp."""
+    text: str = Field(..., description="Transcript text")
+    start: float = Field(..., description="Start time in seconds")
+    duration: float = Field(0.0, description="Duration in seconds")
+
+
 class AnalysisResponse(BaseModel):
     """Complete response from video analysis."""
     summary: str = Field(..., description="5-8 line summary of the video content")
     notes: List[NoteSection] = Field(..., description="Structured study notes")
     agentic_plan: List[AgenticStep] = Field(..., description="Step-by-step learning plan")
     video_title: Optional[str] = Field(None, description="Title of the video if available")
+    transcript: Optional[List[TranscriptEntry]] = Field(None, description="Transcript entries with timestamps")
 
 
 class ErrorResponse(BaseModel):
