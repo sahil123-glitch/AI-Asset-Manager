@@ -21,7 +21,7 @@ Preferred communication style: Simple, everyday language.
 ### Dual-Server Architecture
 The application runs two servers concurrently:
 - **Node.js/Express Frontend Server** (port 5000): Serves the React web application and proxies API requests to the Python backend
-- **Python FastAPI Backend** (port 5001): Handles video transcript extraction and AI-powered content generation
+- **Python FastAPI Backend** (port 5002, bound to 127.0.0.1): Handles video transcript extraction and AI-powered content generation. Auto-restarts on crash. Health-checked before accepting proxy traffic.
 
 The Node.js server spawns the Python backend as a child process on startup and uses `http-proxy-middleware` to forward `/api` requests to the Python service.
 
