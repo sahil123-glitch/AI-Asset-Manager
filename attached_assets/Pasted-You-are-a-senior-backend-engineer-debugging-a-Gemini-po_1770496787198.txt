@@ -1,0 +1,155 @@
+You are a senior backend engineer debugging a Gemini-powered API.
+
+IMPORTANT CONTEXT:
+- Frontend, website, and Chrome extension are WORKING.
+- Requests reach the backend correctly.
+- Backend endpoints are returning HTTP 502.
+- This affects BOTH:
+  - Video analysis
+  - AI Chat
+
+This is NOT a frontend or extension issue.
+This is an INTERNAL BACKEND LOGIC FAILURE.
+
+DO NOT change frontend code.
+DO NOT change Chrome extension code.
+DO NOT change routes or URLs.
+
+================================================================
+PROBLEM STATEMENT
+================================================================
+
+The following endpoints crash internally and return 502:
+
+- POST /api/analyze-video
+- POST /api/chat (or equivalent AI chat endpoint)
+
+The crashes are caused by unhandled exceptions from:
+- Gemini API calls
+- Transcript fetching
+- Missing authentication assumptions
+- Large or invalid prompts
+
+================================================================
+YOUR TASK
+================================================================
+
+Make the backend 100% STABLE and DEFENSIVE.
+
+NO endpoint should EVER crash or return 502.
+
+================================================================
+MANDATORY FIXES
+================================================================
+
+### 1️⃣ GLOBAL TRY/CATCH (CRITICAL)
+
+Wrap the FULL logic of BOTH endpoints in try/catch.
+
+On ANY error:
+- Log the error
+- Return HTTP 200 with JSON:
+{
+  success: false,
+  error: "Human readable error message"
+}
+
+DO NOT allow the server to crash.
+
+================================================================
+2️⃣ GEMINI SAFETY (VERY IMPORTANT)
+================================================================
+
+Before calling Gemini:
+
+- Verify GEMINI_API_KEY exists
+- Verify model name is valid
+- Log prompt length
+- Handle Gemini SDK errors explicitly
+
+If Gemini fails:
+- Return a fallback AI message like:
+  "I'm unable to generate a response for this video right now."
+
+================================================================
+3️⃣ TRANSCRIPT FALLBACK
+================================================================
+
+If transcript fetch fails:
+- DO NOT throw
+- Use fallback text:
+  "Transcript is not available for this video."
+
+AI Chat and analysis must still work WITHOUT transcript.
+
+================================================================
+4️⃣ AI CHAT CONTEXT SAFETY
+================================================================
+
+AI Chat endpoint MUST:
+
+- Work even if:
+  - Summary is missing
+  - Notes are missing
+  - Transcript is missing
+- Limit prompt size
+- Never assume video analysis already exists
+
+================================================================
+5️⃣ FIREBASE AUTH SAFETY
+================================================================
+
+- Do NOT assume req.user exists
+- If unauthenticated:
+  - Skip saving chat history
+  - Still return AI response
+
+Chrome extension requests may be anonymous.
+
+================================================================
+6️⃣ LOGGING (MANDATORY)
+================================================================
+
+Add console logs for:
+
+- Endpoint hit
+- videoId (if any)
+- User message (truncated)
+- Transcript status
+- Gemini call start
+- Gemini success or failure
+- Response sent
+
+These logs should make debugging trivial.
+
+================================================================
+RESPONSE CONTRACT (DO NOT BREAK)
+================================================================
+
+AI Chat must ALWAYS return:
+
+{
+  success: true,
+  message: "string"
+}
+
+If error:
+{
+  success: false,
+  message: "Fallback AI response"
+}
+
+NEVER return 502.
+
+================================================================
+FINAL SUCCESS CONDITIONS
+================================================================
+
+- Website AI Chat responds correctly
+- Chrome extension AI Chat responds correctly
+- No loading spinner stuck forever
+- No 502 errors in console
+- Backend never crashes
+
+Fix the backend step-by-step.
+Explain exactly what was failing and how you fixed it.
