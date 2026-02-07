@@ -4,7 +4,7 @@ import { createProxyMiddleware, fixRequestBody } from "http-proxy-middleware";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { isPythonReady } from "./python-state";
 
-const PYTHON_BACKEND_PORT = 5001;
+const PYTHON_BACKEND_PORT = 5002;
 
 function checkBackendReady(req: Request, res: Response, next: Function) {
   if (!isPythonReady()) {

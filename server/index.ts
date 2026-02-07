@@ -16,7 +16,7 @@ function waitForPythonReady(maxRetries = 30, interval = 2000): Promise<boolean> 
     let attempts = 0;
     const check = () => {
       attempts++;
-      const req = nodeHttp.get("http://127.0.0.1:5001/api/health", (res) => {
+      const req = nodeHttp.get("http://127.0.0.1:5002/api/health", (res) => {
         if (res.statusCode === 200) {
           setPythonReady(true);
           console.log(`[python] Backend is ready (attempt ${attempts})`);
@@ -42,13 +42,13 @@ function waitForPythonReady(maxRetries = 30, interval = 2000): Promise<boolean> 
 }
 
 function startPythonBackend() {
-  console.log("Starting Python FastAPI backend on port 5001...");
+  console.log("Starting Python FastAPI backend on port 5002...");
   setPythonReady(false);
 
   const proc = spawn("python", [
     "-m", "uvicorn", "backend.main:app",
-    "--host", "0.0.0.0",
-    "--port", "5001"
+    "--host", "127.0.0.1",
+    "--port", "5002"
   ], {
     stdio: "pipe",
     env: { ...process.env }
