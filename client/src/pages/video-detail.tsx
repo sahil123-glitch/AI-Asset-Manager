@@ -80,10 +80,23 @@ export default function VideoDetail() {
         clearTimeout(timeoutId);
         
         if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.detail?.error || "Analysis failed");
+          let errorMsg = "Analysis failed";
+          try {
+            const error = await response.json();
+            errorMsg = error.details || error.error || error.detail?.error || errorMsg;
+          } catch {}
+          if (response.status === 503) {
+            errorMsg = "The AI backend is still starting up. Please wait a moment and try again.";
+          } else if (response.status === 502) {
+            errorMsg = "The AI backend is temporarily unavailable. Please try again in a few seconds.";
+          }
+          throw new Error(errorMsg);
         }
-        return response.json();
+        const data = await response.json();
+        if (data.error) {
+          throw new Error(data.error);
+        }
+        return data;
       } catch (err: any) {
         clearTimeout(timeoutId);
         if (err.name === 'AbortError') {
@@ -254,7 +267,15 @@ export default function VideoDetail() {
               This video may not have captions/subtitles enabled. Try a different video that has closed captions available.
             </p>
           )}
-          <div className="mt-6 flex justify-center">
+          <div className="mt-6 flex justify-center gap-3">
+            <Button
+              variant="outline"
+              onClick={() => analyzeMutation.mutate(videoId)}
+              className="border-indigo-500/30 text-indigo-400"
+              data-testid="button-retry"
+            >
+              Try Again
+            </Button>
             <Button
               variant="outline"
               onClick={() => window.history.back()}

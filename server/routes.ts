@@ -2,8 +2,20 @@ import type { Express, Request, Response } from "express";
 import { type Server } from "http";
 import { createProxyMiddleware, fixRequestBody } from "http-proxy-middleware";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { isPythonReady } from "./python-state";
 
 const PYTHON_BACKEND_PORT = 5001;
+
+function checkBackendReady(req: Request, res: Response, next: Function) {
+  if (!isPythonReady()) {
+    return res.status(503).json({
+      success: false,
+      error: "Backend starting up",
+      details: "The AI backend is still initializing. Please wait a moment and try again.",
+    });
+  }
+  next();
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -27,7 +39,8 @@ export async function registerRoutes(
             JSON.stringify({
               success: false,
               error: "Backend unavailable",
-              details: "The Python backend is not responding. Please try again.",
+              details:
+                "The AI backend is not responding. It may be restarting. Please try again in a few seconds.",
             })
           );
         }
@@ -40,10 +53,17 @@ export async function registerRoutes(
     },
   });
 
-  app.post("/api/analyze-video", apiProxy);
+  app.post("/api/analyze-video", checkBackendReady, apiProxy);
   app.get("/api/health", apiProxy);
-  app.post("/api/generate-pdf", apiProxy);
-  app.post("/api/chat", apiProxy);
+  app.post("/api/generate-pdf", checkBackendReady, apiProxy);
+  app.post("/api/chat", checkBackendReady, apiProxy);
+
+  app.all("/api/{*path}", (req: Request, res: Response) => {
+    res.status(404).json({
+      error: "Not found",
+      details: `${req.method} ${req.path} is not a valid API endpoint. Use POST for analyze-video, chat, and generate-pdf.`,
+    });
+  });
 
   return httpServer;
 }

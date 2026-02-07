@@ -2,15 +2,50 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
-import { spawn } from "child_process";
+import { spawn, type ChildProcess } from "child_process";
+import nodeHttp from "http";
+import { setPythonReady } from "./python-state";
 
 const app = express();
 const httpServer = createServer(app);
 
+let pythonProcess: ChildProcess | null = null;
+
+function waitForPythonReady(maxRetries = 30, interval = 2000): Promise<boolean> {
+  return new Promise((resolve) => {
+    let attempts = 0;
+    const check = () => {
+      attempts++;
+      const req = nodeHttp.get("http://127.0.0.1:5001/api/health", (res) => {
+        if (res.statusCode === 200) {
+          setPythonReady(true);
+          console.log(`[python] Backend is ready (attempt ${attempts})`);
+          resolve(true);
+        } else {
+          retry();
+        }
+      });
+      req.on("error", () => retry());
+      req.setTimeout(2000, () => { req.destroy(); retry(); });
+
+      function retry() {
+        if (attempts >= maxRetries) {
+          console.error(`[python] Backend failed to start after ${maxRetries} attempts`);
+          resolve(false);
+        } else {
+          setTimeout(check, interval);
+        }
+      }
+    };
+    check();
+  });
+}
+
 function startPythonBackend() {
   console.log("Starting Python FastAPI backend on port 5001...");
-  
-  const pythonProcess = spawn("python", [
+  setPythonReady(false);
+
+  const proc = spawn("python", [
     "-m", "uvicorn", "backend.main:app",
     "--host", "0.0.0.0",
     "--port", "5001"
@@ -19,31 +54,44 @@ function startPythonBackend() {
     env: { ...process.env }
   });
 
-  pythonProcess.stdout.on("data", (data) => {
+  proc.stdout.on("data", (data) => {
     console.log(`[python] ${data.toString().trim()}`);
   });
 
-  pythonProcess.stderr.on("data", (data) => {
+  proc.stderr.on("data", (data) => {
     const msg = data.toString().trim();
     if (!msg.includes("FutureWarning")) {
       console.log(`[python] ${msg}`);
     }
   });
 
-  pythonProcess.on("error", (err) => {
+  proc.on("error", (err) => {
     console.error("Failed to start Python backend:", err.message);
   });
 
-  pythonProcess.on("exit", (code) => {
+  proc.on("exit", (code) => {
+    console.error(`Python backend exited with code ${code}`);
+    setPythonReady(false);
+    pythonProcess = null;
     if (code !== 0) {
-      console.error(`Python backend exited with code ${code}`);
+      console.log("[python] Restarting backend in 3 seconds...");
+      setTimeout(() => {
+        pythonProcess = startPythonBackend();
+        waitForPythonReady();
+      }, 3000);
     }
   });
 
-  return pythonProcess;
+  pythonProcess = proc;
+  return proc;
 }
 
 startPythonBackend();
+waitForPythonReady().then((ready) => {
+  if (!ready) {
+    console.error("[python] WARNING: Backend may not be available");
+  }
+});
 
 declare module "http" {
   interface IncomingMessage {
